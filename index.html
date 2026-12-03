@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TR Design Build: Estimating</title>
+<script>
+/* ===== SETTINGS =====
+   The Supabase project this page saves to. From Supabase: Project Settings > API (or "Connect").
+   Paste the Project URL and the publishable (anon) key between the quotes. */
+window.EST_SUPABASE_URL = 'https://qvwvixkysvjkutsvcgzy.supabase.co';
+window.EST_SUPABASE_KEY = 'sb_publishable_ps7Xw9AId-BZ-aRvAP8Y-g_ccrSU4sa';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working estimator's ledger — dense, exact, calm.
+   IDEA: the printed Buildertrend estimate, made live: cost code groups with their backup takeoffs tucked underneath.
+   PICTURE: the grid itself, opening at the top under a modest job header and a big estimate total.
+   COLOUR and TYPE: white ground, ink, prussian blue for takeoff-fed numbers, carmine for overrides; Inter Tight + Inter, tabular figures.
+   LAYOUT: full-width ink bar, job header with summary at right, toolbar, grid; stacks under 860px, grid scrolls sideways on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#14171c,#e8eaee);--mut:light-dark(#5b6270,#9aa2b1);--line:light-dark(#e3e6eb,#262b34);--band:light-dark(#f3f5f8,#161b22);--acc:light-dark(#0b4f8a,#7fb3e6);--accb:light-dark(#e8f0f8,#14263a);--ov:light-dark(#c1121f,#ff7a82);--ovb:light-dark(#fdecee,#3a1519);--tk:light-dark(#f7fafd,#121a24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.bar{background:#14171c;color:#fff;display:flex;align-items:center;gap:16px;padding:12px max(3vw,16px);flex-wrap:wrap}
+.bar .brand{font:600 17px 'Inter Tight',sans-serif}.bar .brand span{opacity:.6;font-weight:500}
+.bar .st{margin-left:auto;font-size:13px;opacity:.8}.bar .hub{color:#fff;text-decoration:none;font-size:14px;opacity:.8;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:5px 10px}.bar .hub:hover{opacity:1}
+.bar .who{font-size:13px;opacity:.7}.bar .out{font:500 13px Inter,sans-serif;background:none;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}
+.authbox{max-width:440px;margin:6vh auto}.authbox .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.authbox .fld{margin-top:12px}.authbox .fld input{width:100%;font:16px Inter,sans-serif;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.vtitle .jn{display:block;font-size:14px;color:var(--mut);font-weight:500}.vtitle .vl{font-size:clamp(24px,3vw,34px)}
+.client{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.client.sleep .chead{opacity:.7}.client.sleep .chead b{font-weight:500}
+.chead{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--band);cursor:pointer;flex-wrap:wrap}.chead b{font:600 17px 'Inter Tight',sans-serif}.chead .ctot{margin-left:auto;font-weight:600}.chead .tw{min-width:20px}
+.client .jtbl{margin:0}.client .jtbl th:first-child,.client .jtbl td:first-child{padding-left:16px}
+.cocol{background:light-dark(#f2f7fc,#111c28)}td.rv{font-weight:600}.mut{color:var(--mut)}.tab .cnt{font-style:normal;font-size:12px;color:var(--mut);font-weight:500}
+.cotbl tbody tr{cursor:pointer}.cotbl tfoot td{border:0;font-weight:500}.colines{min-width:640px}.colines select.cell{appearance:auto}
+.comk{display:grid;gap:8px;margin:18px 0 4px;max-width:640px}.mkr{display:grid;grid-template-columns:150px 96px 16px 120px auto;gap:8px;align-items:center}.mkr label{font-size:14px;color:var(--mut)}.mkr input{border-color:var(--line)}.mkr b{text-align:right}
+@media(max-width:600px){.mkr{grid-template-columns:1fr 80px 14px 1fr}.mkr .sub,.mkr .linkb{grid-column:1/-1}}
+.h2{font:600 18px 'Inter Tight',sans-serif;margin:22px 0 8px}.h2 .sub{font:400 13px Inter,sans-serif}.files .frow{padding:4px 0}
+.jtbl tr.jnext td{border-top:0}.jtbl tr.jfirst td{border-top:1px solid var(--line)}.jtbl tr.jnext td:first-child{padding-left:28px}
+.jname{display:block;font:500 14px Inter,sans-serif;color:var(--mut);border:1px solid transparent;border-radius:5px;background:none;padding:2px 6px;margin-left:-7px;width:min(100%,520px)}.jname:hover{border-color:var(--line)}.jname:focus{color:var(--ink)}
+.vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.vrow .vl{flex:1 1 220px}
+.homegrid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:start;margin-top:14px}
+.homesearch{width:100%;font:16px Inter,sans-serif;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);margin-bottom:14px}
+.homeside{position:sticky;top:16px;display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--band)}
+.homeside .btn{width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.sidegrp{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.sidegrp>label{font-size:12px;color:var(--mut)}.sidegrp select{width:100%;font:15px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.sidegrp .chk{font-size:14px}.seg.vert{display:flex;flex-direction:column}.seg.vert button{text-align:left}
+@media(max-width:860px){.homegrid{grid-template-columns:1fr}.homeside{position:static;order:-1;grid-template-columns:1fr 1fr}.homeside .sidegrp{grid-column:1/-1}}
+.teamtbl td{padding:6px 8px;cursor:default}.teamtbl tbody tr:hover{background:none}.teamtbl select.cell{appearance:auto}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.topbtns a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.jhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:10px 0 4px}.jmeta{display:flex;gap:8px;align-items:center}
+.vtbl tbody tr{cursor:pointer}
+.tab.soon{opacity:.55;cursor:default}.tab.soon i{font-style:normal;font-size:11px;background:var(--band);border-radius:999px;padding:1px 7px;margin-left:4px}
+.vtbl td{cursor:default}.vtbl tbody tr:hover{background:var(--band)}.vlink{color:var(--acc);font-weight:600;text-decoration:none}.vlink:hover{text-decoration:underline}.vacts{white-space:nowrap}
+.band{padding:clamp(20px,3vw,40px) max(3vw,16px)}
+h1{font:600 clamp(28px,4vw,40px)/1.05 'Inter Tight',sans-serif;margin:0}
+.btn{font:500 15px Inter,sans-serif;min-height:40px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}.btn.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0f1217)}
+.btn.sm{min-height:34px;font-size:14px;padding:0 12px}.btn.danger{color:var(--ov)}
+.btn:focus-visible,.cell:focus-visible,.tw:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.lhead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.tools input[type=search],.tools select,.fld input,.fld select,.modal input{font:16px Inter,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.tools input[type=search]{flex:1 1 240px;max-width:380px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut);cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;font-size:13px;color:var(--mut);text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.r{text-align:right}.num{white-space:nowrap}
+.list tbody tr{cursor:pointer}.list tbody tr:hover{background:var(--band)}.list td{padding:12px 8px}
+.list .job{font-weight:600}.list small{display:block;color:var(--mut)}
+.empty{color:var(--mut);padding:32px 8px!important;text-align:center;cursor:default}
+.pill{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--band);color:var(--mut);white-space:nowrap}
+.pill.st-Contract{background:var(--accb);color:var(--acc)}.pill.st-Signedcontract{background:var(--acc);color:light-dark(#fff,#0f1217)}.pill.st-Approved{background:var(--acc);color:light-dark(#fff,#0f1217)}.pill.st-Draft{background:var(--band);color:var(--mut)}
+.back{color:var(--acc);text-decoration:none;font-size:14px;font-weight:500}
+.ehead{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:10px;align-items:start}
+.title{font:600 clamp(26px,3.4vw,38px)/1.1 'Inter Tight',sans-serif;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);width:100%;padding:2px 6px;margin-left:-7px}
+.title:hover:not(:disabled){border-color:var(--line)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px;margin-top:12px}
+.fld label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}.fld input,.fld select{width:100%}
+.fld .ro{min-height:40px;display:flex;align-items:center;font-weight:500}
+.sum{background:var(--band);border-radius:10px;padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sum div span{display:block;font-size:12px;color:var(--mut)}.sum b{font:600 18px 'Inter Tight',sans-serif;white-space:nowrap}
+.sum .big{grid-column:1/-1}.sum .big b{font-size:clamp(32px,4vw,46px);line-height:1.05;color:var(--ink)}
+.sum .ovn{color:var(--ov)}
+.note{font-size:14px;padding:10px 14px;border-radius:8px;background:var(--band);color:var(--mut);margin-bottom:12px}
+.note.warn{background:var(--ovb);color:var(--ov)}
+.scroll{overflow-x:auto}
+.grid{min-width:1080px}.subc{width:220px}.subin{text-overflow:ellipsis}
+.sublist td{vertical-align:top}.addi{margin-left:12px;font-size:13px;text-decoration:none;opacity:.8}.addi:hover{opacity:1;text-decoration:underline}
+.codes .cg td{background:var(--band);padding:10px 8px}.codes td{padding:6px 8px;cursor:default}.codes tr:hover{background:none}.codes .code{width:80px;color:var(--mut)}.ctl{font-size:13px;line-height:1.45}.ta{width:100%;font:15px Inter,sans-serif;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.subpop{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.18);overflow:auto;padding:4px 0}
+.subpop .sg{font-size:11px;font-weight:600;color:var(--mut);padding:8px 12px 4px;position:sticky;top:-4px;background:var(--bg)}
+.subpop .si{padding:7px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-height:36px}.subpop .si span{font-size:12px;color:var(--mut);text-align:right}
+.subpop .si.hi{background:var(--accb)}.subpop .si.act{color:var(--acc);font-weight:500}.subpop .si.add{border-top:1px solid var(--line)}
+.grid th:first-child,.grid td:first-child{width:46px;padding-right:0}
+.grid .code{width:72px;color:var(--mut);font-size:13px}
+.gh td{background:var(--band);font-weight:600;border-bottom-color:var(--line);padding-top:8px;padding-bottom:8px;cursor:pointer}
+.gh .code{color:var(--ink)}.gname{font:600 15px 'Inter Tight',sans-serif;text-transform:none}
+.nm{width:260px;font-weight:500}.nm small{display:block;font-weight:400;color:var(--mut);font-size:12px;line-height:1.3}
+.tw{border:0;background:none;color:var(--mut);cursor:pointer;min-width:36px;min-height:34px;border-radius:5px;font-size:13px;display:inline-flex;align-items:center;gap:3px;padding:0 4px}
+.tw:hover{background:var(--band);color:var(--ink)}.tw i{font-style:normal;font-size:11px;background:var(--accb);color:var(--acc);border-radius:999px;padding:0 6px;font-weight:600}
+.cell{width:100%;font:15px Inter,sans-serif;font-variant-numeric:tabular-nums;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);padding:6px 8px;min-height:34px}
+.cell:hover:not(:disabled){border-color:var(--line)}.cell:focus{background:var(--bg);border-color:var(--acc)}
+.cell:disabled{color:inherit;opacity:1}
+.cell.r{text-align:right}.costc{width:130px}.srcc{width:96px}
+.cell.fromtk{color:var(--acc);font-weight:500}.cell.ovr{color:var(--ov);font-weight:600;background:var(--ovb)}
+.b{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.b.tk{background:var(--accb);color:var(--acc)}.b.ov{background:var(--ovb);color:var(--ov)}.b.man{background:var(--band);color:var(--mut)}
+.tkrow>td{background:var(--tk);padding:0 8px 14px}
+.tk{border-left:3px solid var(--acc);padding:10px 0 0 14px}
+.tkh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:4px}
+.tkh .msg{color:var(--mut)}.tkh .msg.ov{color:var(--ov)}
+.tkt{min-width:760px}.tkt th{font-size:12px;padding:6px 8px}.tkt td{border-bottom-color:var(--line);padding:2px 4px}
+.tkt tfoot td{border:0;padding-top:8px;font-weight:600}
+.tkt select.cell{appearance:auto}
+.x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;min-width:34px;min-height:34px;border-radius:5px}.x:hover{color:var(--ov);background:var(--ovb)}
+.linkb{border:0;background:none;color:var(--acc);font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:underline;padding:4px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:22px}
+.tab{font:600 15px 'Inter Tight',sans-serif;border:0;background:none;color:var(--mut);padding:10px 16px;min-height:44px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}.tab:hover{color:var(--ink)}
+#tAuto{padding-top:16px;max-width:860px}.atbl{min-width:560px}.atbl td{padding:6px 8px}.ck{width:20px;height:20px;accent-color:var(--acc)}
+.sub{font-size:13px;color:var(--mut)}
+.ohp{margin-top:20px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:14px 16px}
+.ohph{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ohph .chk{color:var(--ink);font-size:16px}
+.ohpin{display:flex;align-items:center;gap:8px;font-weight:500;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--band)}
+.seg button{font:500 14px Inter,sans-serif;border:0;background:none;color:var(--mut);min-height:36px;padding:0 14px;border-radius:5px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sub.eq{margin:8px 0 0;color:var(--acc)}
+.ptabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.ptab{font:500 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:999px;min-height:34px;padding:0 14px;cursor:pointer}
+.ptab[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0f1217)}.ptab i{font-style:normal;font-size:11px;font-weight:600;opacity:.85}
+.up{display:inline-flex;align-items:center}.subct{display:block;font-size:12px;color:var(--mut);padding:0 8px 4px;line-height:1.3}.flink{color:var(--acc);font-weight:500;word-break:break-word}
+.qtbl{min-width:900px}.atbl2{min-width:760px}.ftbl{min-width:620px}.qsel td{background:var(--accb)}
+.cell.neg{color:var(--ov)}.cell.locked{cursor:not-allowed;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--band) 6px 12px)}
+.b.adj{background:var(--accb);color:var(--acc);border:1px dashed var(--acc)}
+.tk .sub{margin:0 0 8px}.tk .tools{margin:10px 0 0}
+#tRep{padding-top:16px}
+.ropts{display:grid;gap:12px;margin-bottom:22px;max-width:900px}.rrow{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap}.rrow.top{align-items:flex-start}
+.rl{font-size:13px;color:var(--mut);width:190px;flex:none}.bury{display:grid;gap:6px}.bury .chk{color:var(--ink)}
+.paper{background:#fff;color:#14171c;max-width:900px;border:1px solid var(--line);border-radius:6px;padding:clamp(18px,4vw,44px);box-shadow:0 2px 16px rgba(0,0,0,.06)}
+.paper header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid #14171c;padding-bottom:12px}
+.paper .co{font:700 22px 'Inter Tight',sans-serif}.paper .sub{color:#5b6270}.paper .rt{text-align:right;font:600 18px 'Inter Tight',sans-serif}.paper .rt span{display:block;font:400 13px Inter,sans-serif;color:#5b6270}
+.pjob{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin:16px 0 18px}.pjob span{display:block;font-size:11px;color:#5b6270;text-transform:none}
+.ptbl{font-size:14px;min-width:560px}.ptbl th{color:#5b6270;border-bottom:1.5px solid #14171c}.ptbl td{border-bottom:1px solid #e3e6eb;padding:6px 8px;color:#14171c}
+.ptbl .pg td{background:#eef1f5;font-weight:600}.ptbl .pgt td{font-weight:600;border-bottom-color:#c9ced6}.ptbl .pt td{color:#6b7280;font-size:12.5px;padding-top:3px;padding-bottom:3px}.ptbl .pov td:last-child{color:#c1121f;font-weight:600}
+.ptot{width:min(340px,100%);margin:18px 0 0 auto}.ptot td{border:0;padding:4px 8px;color:#14171c}.ptot .grand td{border-top:2px solid #14171c;font:700 18px 'Inter Tight',sans-serif;padding-top:10px}.ohpin .cell{width:96px;border-color:var(--line);font-size:18px;font-weight:600}
+.ohps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.ohps span{display:block;font-size:12px;color:var(--mut)}.ohps em{font-style:normal;color:var(--acc)}.ohps b{font:600 18px 'Inter Tight',sans-serif;white-space:nowrap}
+@media(max-width:600px){.ohps{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(10,12,16,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.on{display:flex}.modal .box{background:var(--bg);border-radius:12px;padding:24px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{font:600 22px 'Inter Tight',sans-serif;margin:0 0 14px}.modal .fld{margin-bottom:12px}.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+@media(max-width:860px){.ehead{grid-template-columns:1fr}}
+@media(max-width:600px){.cell,.tools input,.fld input{font-size:16px}.sum{grid-template-columns:1fr 1fr}.list .hide-s{display:none}}
+@media(prefers-reduced-motion:no-preference){.tk{animation:dn .18s ease-out}@keyframes dn{from{opacity:0;transform:translateY(-4px)}}}
+</style></head><body>
+<div class="bar"><a class="hub" href="https://toddster991.github.io/tr-hub/">← TR Hub</a><div class="brand">TR Design Build <span>· Estimating</span></div><div class="st" id="st">Loading…</div><div class="who" id="whoami"></div><button class="out" id="setPw" hidden>Set password</button><button class="out" id="signOut" hidden>Sign out</button></div>
+<main id="view"></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<script>
+{
+const CAT=`G|12000|General Conditions
+12001|Portable Rest Rooms|Portable Rest Rooms
+12004|Cleaning Labor & Materials|Cleaning Materials
+12007|Building Permit Administration|Permits
+12008|Builders Risk Insurance|Builders Risk
+12009|Site Supervisor|Supervision
+12010|Misc Construction Costs|Miscellaneous
+12024|Dumpster Fees|Dumpsters & Dumping
+12025|Protective Products|Protective Products
+12026|Selections Coordinator|
+12028|Duct Cleaning|Cleaning Sub
+G|13000|Structural Engineering
+13001|Structural Engineering|Engineering - Structural
+13002|Structural Engineering Extras|Engineering Sub Extras
+G|13050|Architectural / Design Fees
+13051|Architectural/Design Fees|
+G|13100|Surveyor
+13101|Surveyor|
+G|13200|Tools
+13220|Tool Purchase|
+13221|Tools Under $500|Tool Purchase
+13230|Tool Rental|
+G|13310|Radon Mitigation
+13311|Radon Mitigation|Radon Labor & Materials Sub
+G|13340|Tree Work
+13341|Tree Removal|Tree Work
+G|13350|Excavation Labor & Materials
+13351|Excavation Labor & Materials|
+13352|Blasting & Chipping|
+13353|Excavation Extras|
+13354|Drainage|
+13376|Septic|
+G|13400|Foundation Labor & Materials
+13401|Foundation Labor & Materials|Foundation Materials
+13402|Foundation Extras|
+13403|Concrete Cutting|
+13404|Concrete Finishing|
+G|13450|Demo, Framing & Siding Labor
+13451|Demo, Framing, Siding Labor|Demo, Framing & Siding Sub
+13453|Siding Install Labor|
+13456|Demo, Framing, Siding Extras|
+13457|Framing Labor|
+13458|Carpentry Demolition|Demo, Framing & Siding Sub
+G|13500|Framing Materials
+13501|Framing Materials|
+13502|Decorative Timbers|
+G|13550|Siding & Exterior Trim Materials
+13551|Siding & Exterior Trim Materials|
+13552|Siding & Exterior Trim Labor|
+13553|Decks and Railings Labor|
+13554|Decks and Railings Materials|
+13555|Cedar Brackets|
+13556|Pergola Materials|
+13557|Pergola Labor|
+G|13558|Shutters
+13559|Shutters|Shutter Hardware
+G|13600|Structural Steel Labor & Materials
+13601|Structural Steel Labor & Materials|
+13602|Structural Steel Extras|
+G|13650|Masonry Labor & Materials
+13651|Masonry Labor & Materials|Masonry Materials
+13652|Masonry Extras|
+G|13700|Roofing Labor & Materials
+13701|Roofing Labor & Materials|Roofing Materials
+13702|Roofing Extras|
+13703|Snow Guard Materials|
+G|13750|Gutters Labor & Materials
+13751|Gutters Labor & Materials|Gutters Materials
+13752|Gutter Extras|
+G|13800|Flashing Materials
+13801|Flashing Materials|Flashing
+G|13850|Waterproofing Labor & Materials
+13851|Waterproofing Labor & Materials|
+13852|Waterproofing Extras|
+G|13900|Exterior Doors
+13901|Exterior Doors|
+13902|Ext Doors Extras|
+13903|Nanawall Supplier|
+13904|Nanawall Installer|
+G|13950|Windows
+13951|Windows|
+13952|Window Extras|
+13954|Skylights|
+G|14000|Overhead Doors Labor & Materials
+14001|Overhead Doors Labor & Materials|Overhead Doors & Installation
+14002|Overhead Door Extras|
+G|14050|Audio Visual
+14051|AV Labor & Materials|A/V Equipment
+14052|AV Extras|Audio Visual Extras
+G|14150|Electrical Labor
+14151|Electrical Labor|Electrical Sub
+14152|Electrical Extras|
+G|14250|Fire Suppression Labor & Materials
+14251|Fire Suppression Labor & Materials|
+14252|Fire Suppression Extras|
+G|14300|Plumbing Labor
+14301|Plumbing Labor|Plumbing Sub
+14302|Plumbing Extras|
+14303|Well|
+G|14400|HVAC Labor & Materials
+14401|HVAC Labor & Materials|HVAC Materials
+14402|HVAC Extras|
+14403|Oil Tank Removal|
+G|14500|Central Vac Labor & Materials
+14501|Central Vac Labor & Materials|
+14502|Central Vac Extras|
+G|14550|Insulation Labor & Materials
+14551|Insulation Labor & Materials|Insulation Materials
+14552|Insulation Extras|
+G|14600|Drywall Labor & Materials
+14601|Drywall Labor & Materials|Drywall Materials
+14602|Drywall Extras|
+G|14660|Finishes
+14662|Climbing Wall Labor & Materials|
+14663|Golf Simulator|
+G|14800|Custom Wood Tops
+14801|Custom Wood Tops|
+14802|Wood Top Extras|
+G|14850|Interior Doors
+14851|Interior Doors|
+14852|Int Door Extras|
+14854|Custom Interior Door|
+G|14900|Cabinetry Materials
+14901|Cabinetry Materials|
+14902|Cabinetry Extras|
+14905|Sales Tax|
+G|14950|Interior Trim Labor
+14951|Interior Trim Labor|
+14952|Int Trim Extras|
+G|14960|Interior Trim Materials
+14961|Interior Trim Materials|
+14962|Wood Mantels|
+14963|Interior Timbers and Reclaimed Lumber|Decorative Timbers
+G|15000|Stair & Railing Labor & Materials
+15001|Metal Stair & Railing Labor & Materials|
+15002|Stair & Railing Extras|
+15003|Wood Stairs and Railings|
+G|15050|Carpet Labor & Materials
+15051|Carpet Labor & Materials|Carpet Sub
+15052|Carpet Extras|
+G|15100|Other Flooring Labor & Materials
+15101|Other Flooring Labor & Materials|
+15102|Other Flooring Extras|
+G|15150|Wood Flooring Labor & Materials
+15151|Wood Flooring Labor & Materials|
+15152|Wood Flooring Extras|
+G|15200|Tile Labor
+15201|Tile Labor|Tile Sub
+15202|Tile Extras|
+G|15300|Paint Labor & Materials
+15301|Paint Labor & Materials|
+15302|Painting Extras|Paint/Stain Extras
+G|15350|Wallpaper Labor & Materials
+15351|Wallpaper Labor & Materials|
+15352|Wallpaper Extras|
+G|15400|Closet Shelving
+15401|Closet Shelving System Labor & Materials|
+15402|Closet System Extras|
+G|15590|Utilities
+15591|LP Gas Tank|
+G|15600|Asphalt Labor & Materials
+15601|Asphalt Labor & Materials|
+15602|Asphalt Extras|
+G|15650|Fencing Labor & Materials
+15651|Fencing Labor & Materials|
+15652|Fencing Extras|
+G|15700|Landscaping Labor & Materials
+15701|Landscaping Labor & Materials|
+15702|Landscaping Extras|
+G|15850|Radon Labor & Materials
+15851|Radon Labor & Materials|
+15852|Radon Extras|
+G|15900|Swimming Pools
+15901|Swimming Pools|Pool Labor & Materials
+G|16000|Irrigation
+16000|Irrigation|
+G|ALW|Allowances
+A01|A/V Equipment|
+A02|Electrical Fixtures|
+A03|Plumbing Fixtures|
+A04|Bath Hardware|Plumbing Fixtures
+A05|Door Hardware|14654 Door & Window Hardware
+A06|Cabinet Hardware|
+A07|Stone Supplier|
+A08|Tile Materials|
+A09|Other Flooring Material|LVT, rubber…
+A10|Decorative Mirrors|15455
+A11|Glass & Shower Enclosures|15451 Glass & Mirrors
+A12|Fireplace Appliance and Install|
+A13|Decorative Timbers|
+A14|Fireplace Cast Surround|Cast limestone surrounds
+A15|Shutter Hardware|14651 Decorative Hardware
+A16|Sliding Door Hardware|14651 Decorative Hardware
+A17|Custom Wood Tops|
+A18|Appliance Materials|
+A19|Misc|15553 Misc Furnishings
+G|20000|Overhead and Profit|nomu
+20001|Contractor Profit|
+20002|Contractor Overhead|`;
+const BASE=[];
+for(const r of CAT.split('\n')){const p=r.split('|');if(p[0]==='G')BASE.push({code:p[1],name:p[2],nomu:p[3]==='nomu',items:[]});else BASE[BASE.length-1].items.push({code:p[0],name:p[1],desc:p[2]||''})}
+/* GROUPS and LINE are rebuilt in place from the built-in Buildertrend codes plus the company's own categories and items (settings/catalog). */
+const GROUPS=[],LINE={};let catalog={groups:[],items:[]};
+const isNum=c=>/^\d+$/.test(c),byCode=(a,b)=>isNum(a.code)&&isNum(b.code)?(+a.code)-(+b.code):0;
+function buildCatalog(){
+  GROUPS.length=0;for(const k in LINE)delete LINE[k];
+  const gs=BASE.map(g=>({code:g.code,name:g.name,nomu:g.nomu,items:g.items.map(i=>({...i}))}));
+  for(const cg of catalog.groups||[])if(cg&&cg.code&&!gs.some(g=>g.code===cg.code))gs.push({code:cg.code,name:cg.name||cg.code,custom:true,items:[]});
+  for(const ci of catalog.items||[]){const g=gs.find(x=>x.code===ci.group);if(g&&ci.code&&!gs.some(x=>x.items.some(i=>i.code===ci.code)))g.items.push({code:ci.code,name:ci.name||ci.code,desc:ci.desc||'',custom:true})}
+  const tail=gs.filter(g=>!isNum(g.code)||g.nomu),body=gs.filter(g=>!tail.includes(g)).sort(byCode);
+  for(const g of [...body,...tail]){g.items.sort(byCode);g.items.forEach(i=>{i.g=g;LINE[i.code]=i});GROUPS.push(g)}
+}
+buildCatalog();
+const UNITS=['LF','SF','SY','CY','EA','PC','LS','HR','DAY','BF','GAL','BOX'];
+const STATUSES=['Budget','Contract','Signed contract'];
+const SIGNED='Signed contract';
+const stOf=h=>STATUSES.includes(h&&h.status)?h.status:'Budget';   // older statuses (Draft, Sent…) read as Budget
+const pillCls=t=>'st-'+String(t).replace(/\s+/g,'');
+const DEF_AUTO=[{code:'12010',pct:3,on:true},{code:'12007',pct:1,on:true},{code:'12008',pct:0.5,on:true},{code:'12024',pct:1,on:true},{code:'12025',pct:0.3,on:true},{code:'OHP',pct:22.5,on:true}];
+let companyAuto=null;
+
+const $=s=>document.querySelector(s),view=$('#view');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(/[$,%\s]/g,''));return isFinite(n)?n:null};
+const money=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fin=n=>n==null?'':String(Math.round(n*100)/100);
+const r2=n=>Math.round(n*100)/100;
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o??{}));
+const status=t=>{$('#st').textContent=t};
+const when=t=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+
+let inClaude=false,sb=null,subs=[],me='',isAdmin=false,canWrite=false,listLoaded=false;
+const jobs=new Map(),vers=new Map(),members={};let hubJobs=[],hubPeople=[];
+let cur=null,needRender=false,grid=null,jobView=null;
+const ui={copen:new Set(),cst:'Active',jtab:'ver',ptab:{},rtype:'client',rdetail:'lines',rtk:false,tab:'est',q:'',only:false,collapsed:new Set(),open:new Set(),lq:'',ls:'',mine:false};
+
+/* ---------- math ---------- */
+const rowExt=r=>(r.qty||0)*(1+(r.waste||0)/100)*(r.price||0);
+const tkTotal=l=>l&&l.tk&&l.tk.length?l.tk.reduce((s,r)=>s+rowExt(r),0):null;
+const defMu=()=>0;
+const OHP_CODES=['20002','20001'];
+/* OHP = one combined Overhead + Profit percent, split half to 20002 Overhead and half to 20001 Profit. Older rule sets with separate 20001/20002 rules are folded into one. */
+function norm(rs){if(!Array.isArray(rs))return DEF_AUTO;const sep=rs.filter(r=>OHP_CODES.includes(r.code));if(!sep.length)return rs.some(r=>r.code==='OHP')?rs:[...rs,{code:'OHP',pct:0,on:false}];
+  const rest=rs.filter(r=>!OHP_CODES.includes(r.code));return rest.some(r=>r.code==='OHP')?rest:[...rest,{code:'OHP',pct:sep.reduce((a,r)=>a+(r.on?(r.pct||0):0),0),on:sep.some(r=>r.on)}]}
+const autoRules=()=>norm(cur.body.auto||companyAuto||DEF_AUTO);
+const ohpRule=()=>autoRules().find(r=>r.code==='OHP');
+const toMargin=mu=>(mu||0)/(100+(mu||0))*100, toMarkup=mg=>{mg=Math.min(mg||0,99.9);return mg/(100-mg)*100};
+const ruleFor=code=>{if(OHP_CODES.includes(code)){const r=ohpRule();return r&&r.on?{code,pct:(r.pct||0)/2,on:true}:undefined}return autoRules().find(r=>r.on&&r.code===code&&LINE[r.code])};
+const adjSum=l=>(l.adj||[]).reduce((a,x)=>a+(x.amt||0),0);
+const qSelOf=l=>(l.q||[]).find(x=>x.sel);
+/* Line amount: with adjustments = starting amount (manual base, else selected quote, else takeoff) + adjustments, and can't be typed over.
+   Without adjustments = typed override, else selected quote, else takeoff total. */
+function lineInfo(l){const tk=tkTotal(l),qs=qSelOf(l),hasAdj=!!(l.adj&&l.adj.length),fb=qs?(qs.amt||0):tk;
+  let basis=0,bsrc='none';if(l.base!=null){basis=l.base;bsrc='manual'}else if(qs){basis=qs.amt||0;bsrc='quote'}else if(tk!=null){basis=tk;bsrc='takeoff'}
+  const adj=adjSum(l);return{tk,qs,hasAdj,fb,basis,bsrc,adj,cost:hasAdj?basis+adj:(l.ov!=null?l.ov:(fb??0))}}
+function rawCost(code){return lineInfo(cur.body.lines[code]||{}).cost}
+function baseCost(){let s=0;for(const c in LINE){if(LINE[c].g.nomu||ruleFor(c))continue;s+=rawCost(c)}return s}
+/* base = trade costs (no auto lines, no OH&P); sub = base + the general auto markups. OH&P rules run on sub. */
+function bases(){const base=baseCost();let sub=base;for(const r of autoRules()){if(!r.on||!LINE[r.code]||LINE[r.code].g.nomu)continue;const l=cur.body.lines[r.code]||{};sub+=l.ov!=null?l.ov:base*(r.pct||0)/100}return{base,sub}}
+function calc(code,B){B=B||bases();const l=cur.body.lines[code]||{},I=lineInfo(l),rule=ruleFor(code),auto=rule?(LINE[code].g.nomu?B.sub:B.base)*(rule.pct||0)/100:null;
+  const cost=rule?(l.ov!=null?l.ov:auto):I.cost;
+  return{l,...I,rule,auto,cost,mu:0,price:cost,isOv:rule?l.ov!=null:(!I.hasAdj&&l.ov!=null&&I.fb!=null)}}
+const BSRC={manual:'Manual',quote:'Quote',takeoff:'Takeoff',none:'$0'};
+function srcOf(c){if(c.isOv)return['Override','ov'];if(c.rule)return[`Auto ${fin(c.rule.pct)}%`,'tk'];if(c.hasAdj)return[`${BSRC[c.bsrc]} + adj.`,'adj'];if(c.qs)return['Quote','tk'];if(c.tk!=null)return['Takeoff','tk'];if(c.l.ov!=null)return['Manual','man'];return['','']}
+function totals(){const base=bases();let cost=0,price=0,ovr=0;const g={};for(const G of GROUPS){let gc=0,gp=0;for(const it of G.items){const c=calc(it.code,base);gc+=c.cost;gp+=c.price;if(c.isOv)ovr++}g[G.code]={cost:gc,price:gp};cost+=gc;price+=gp}return{cost,price,markup:price-cost,ovr,g}}
+const L=code=>cur.body.lines[code]||(cur.body.lines[code]={ov:null,mu:null,note:'',tk:[]});
+const canEditJob=j=>!!j&&canWrite&&(isAdmin||j.owner===me);
+function editable(){if(!cur||!cur.loaded)return false;if(cur.head.locked)return false;return canEditJob(jobs.get(cur.jobId))}
+const who=e=>!e||e==='unassigned'?'Unassigned':(members[e]&&members[e].name)||e;
+const jobOf=v=>jobs.get(v.job_id);
+const rh=()=>{const j=jobs.get(cur.jobId)||{data:{}};return{name:j.data.name||'Untitled job',client:j.data.client||'',address:j.data.address||'',status:cur.head.status||'Draft',ownerId:j.owner,label:cur.head.label||''}};
+
+/* ---------- saving (Supabase) ---------- */
+let saveT=null,saving=false;const pend={h:false,b:false};
+const dirty=()=>saving||pend.h||pend.b;
+function queueSave(k){if(!cur)return;pend[k]=true;status('Unsaved changes…');clearTimeout(saveT);saveT=setTimeout(flush,700)}
+const nowIso=()=>new Date().toISOString();
+async function flush(){
+  clearTimeout(saveT);if(!sb){pend.h=pend.b=false;return}
+  if(saving)return;saving=true;const c=cur;
+  try{
+    while(c&&(pend.h||pend.b)){
+      pend.b=pend.h=false;
+      if(c===cur){const T=totals();c.head.cost=r2(T.cost)}
+      Object.assign(c.head,{updatedBy:me,rules:clone(autoRules())});const at=nowIso();
+      const r=await sb.from('est_versions').update({head:clone(c.head),body:clone(c.body),updated_at:at}).eq('id',c.id).select('id');
+      if(r.error)throw r.error;if(!r.data||!r.data.length)throw{code:'perm'};
+      const v=vers.get(c.id);if(v){v.head=clone(c.head);v.updated_at=at}
+    }
+    status('All changes saved');
+  }catch(e){dbErr(e)}
+  finally{saving=false;if(pend.h||pend.b)saveT=setTimeout(flush,700)}
+}
+function dbErr(e){
+  const m=(e&&(e.message||e.code))||'';
+  if(e&&e.code==='perm'||/row-level|permission|42501/i.test(m)){pend.h=pend.b=false;status('View only: this estimate belongs to someone else');if(cur)renderEst()}
+  else{status('Could not save. Check your connection; changes will retry.');pend.b=true}
+}
+async function getSetting(id){const r=await sb.from('est_settings').select('data').eq('id',id).maybeSingle();if(r.error)throw r.error;return r.data?r.data.data:null}
+async function setSetting(id,data){const r=await sb.from('est_settings').upsert({id,data,updated_at:nowIso()});if(r.error)throw r.error}
+
+/* ---------- modal ---------- */
+function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox').querySelector('input,button.pri');f&&f.focus()}
+const closeModal=()=>$('#modal').classList.remove('on');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.dataset.act==='close')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* ---------- helpers: versions, contract, change orders ---------- */
+const cos=new Map();
+const latestVer=jid=>{let best=null;for(const v of vers.values())if(v.job_id===jid&&(!best||(v.head.num||0)>(best.head.num||0)))best=v;return best};
+const jobVers=jid=>[...vers.values()].filter(v=>v.job_id===jid).sort((a,b)=>(b.head.num||0)-(a.head.num||0));
+const signedVer=jid=>jobVers(jid).find(v=>stOf(v.head)===SIGNED)||null;
+const jobCOs=jid=>[...cos.values()].filter(c=>c.job_id===jid).sort((a,b)=>(a.data.num||0)-(b.data.num||0));
+const jobUpdated=j=>Math.max(Date.parse(j.updated_at)||0,...jobVers(j.id).map(v=>Date.parse(v.updated_at)||0),...jobCOs(j.id).map(c=>Date.parse(c.updated_at)||0));
+const verRules=v=>norm((v&&v.head&&v.head.rules)||companyAuto||DEF_AUTO);
+/* A change order's cost lines get the signed contract's markups: general markups on the CO cost, then Overhead + Profit on that subtotal (split half/half). */
+const CO_GC_CODES=['12010'];   // change orders carry Misc only; permits, insurance, dumpsters and protection stay with the base contract
+function coDefaults(rules){const gcRules=rules.filter(r=>r.on&&CO_GC_CODES.includes(r.code)&&LINE[r.code]&&+r.pct);const o=rules.find(r=>r.code==='OHP');
+  return{gcRules,gc:gcRules.reduce((a,r)=>a+(+r.pct||0),0),ohp:o&&o.on?+o.pct||0:0}}
+function coAlloc(co,rules){
+  const d=co.data||{},by={};let base=0;
+  for(const ln of d.lines||[]){const a=+ln.amt||0;if(!ln.code||!LINE[ln.code]||!a)continue;by[ln.code]=(by[ln.code]||0)+a;base+=a}
+  let gc=0,ohp=0;const def=coDefaults(rules),mk=d.mk||{},lk=d.status==='Approved'&&d.rates?d.rates:{};   // approved COs keep the rates they were approved at
+  const gcPct=mk.gc!=null?+mk.gc:lk.gc!=null?+lk.gc:def.gc,ohpPct=mk.ohp!=null?+mk.ohp:lk.ohp!=null?+lk.ohp:def.ohp;
+  if(d.markup!==false){
+    // general markups go to their own cost codes in the job's proportions; an override scales them
+    const gr=def.gcRules;if(gcPct){if(def.gc>0)for(const r of gr){const a=base*gcPct*(r.pct/def.gc)/100;if(a){by[r.code]=(by[r.code]||0)+a;gc+=a}}else{const a=base*gcPct/100;by['12010']=(by['12010']||0)+a;gc+=a}}
+    if(ohpPct){ohp=(base+gc)*ohpPct/100;by['20002']=(by['20002']||0)+ohp/2;by['20001']=(by['20001']||0)+ohp/2}
+  }
+  return{by,base,gc,ohp,total:base+gc+ohp,gcPct,ohpPct,def};
+}
+function contractOf(jid){
+  const sv=signedVer(jid),rules=verRules(sv),appr={},pend={},ab={cost:0,gc:0,ohp:0};let approved=0,pending=0;
+  for(const c of jobCOs(jid)){const a=coAlloc(c,rules),ok=c.data.status==='Approved',tgt=ok?appr:pend;for(const k in a.by)tgt[k]=(tgt[k]||0)+a.by[k];
+    if(ok){approved+=a.total;ab.cost+=a.base;ab.gc+=a.gc;ab.ohp+=a.ohp}else pending+=a.total}
+  const base=sv?+sv.head.cost||0:0;
+  return{sv,rules,appr,pend,ab,base,approved,pending,revised:base+approved};
+}
+
+/* ---------- home: clients → jobs ---------- */
+const clientOf=j=>(j.data.client||'').trim()||'No client';
+const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base',numeric:true});
+const clientNames=()=>[...new Set([...jobs.values()].map(clientOf))].filter(c=>c!=='No client').sort(byName);
+let clientInfo={};   // client name → {status:'Sleeping'}; anything not listed is Active
+const clientSt=c=>(clientInfo[c]&&clientInfo[c].status)==='Sleeping'?'Sleeping':'Active';
+async function setClientStatus(c,st){
+  let cur0={};try{cur0=(await getSetting('clients'))||{}}catch{}
+  const next=clone(cur0.list||{});if(st==='Active')delete next[c];else next[c]={...(next[c]||{}),status:st};
+  clientInfo=next;renderRows();try{await setSetting('clients',{list:next});status(`${c} is now ${st.toLowerCase()}`)}catch{status('Could not save the client status')}
+}
+function jobSummary(j){const sv=signedVer(j.id),lv=latestVer(j.id),k=contractOf(j.id);
+  return sv?{st:SIGNED,total:k.revised,note:k.approved?`incl. ${money(k.approved)} in changes`:''}:{st:lv?stOf(lv.head):'—',total:lv?+lv.head.cost||0:null,note:lv?lv.head.label||'':''}}
+function renderList(){
+  cur=null;jobView=null;coView=null;
+  view.innerHTML=`<section class="band"><div class="lhead"><div><h1>Estimating</h1><p class="sub">Clients and their estimates. Open an estimate to work on it.</p></div><div class="topbtns">${canWrite?'<button class="btn pri" id="newBtn">New estimate</button>':''}</div></div>
+  <div class="homegrid"><div class="homemain">
+   <input id="lq" class="homesearch" type="search" placeholder="Search client, estimate or address" value="${esc(ui.lq)}" aria-label="Search">
+   <div id="clients"></div></div>
+  <aside class="homeside" aria-label="Lists and filters">
+   <a class="btn" href="#codes">Cost codes</a><a class="btn" href="#subs">Subcontractors</a>${isAdmin&&!inClaude?'<a class="btn" href="#team">Team</a>':''}
+   <div class="sidegrp"><label for="ls">Status</label><select id="ls"><option value="">All statuses</option>${STATUSES.map(s=>`<option ${ui.ls===s?'selected':''}>${s}</option>`).join('')}</select>
+    <label class="chk"><input type="checkbox" id="mine" ${ui.mine?'checked':''}> Mine only</label></div>
+   <div class="sidegrp"><label>Clients</label><div class="seg vert" role="group" aria-label="Client status">${['Active','Sleeping','All'].map(x=>`<button type="button" data-cst="${x}" aria-pressed="${ui.cst===x}">${x==='All'?'All clients':x}</button>`).join('')}</div></div>
+   <div class="sidegrp"><button class="btn" id="eAll">Expand all</button><button class="btn" id="cAll">Collapse all</button></div>
+  </aside></div></section>`;
+  renderRows();
+  $('#lq').addEventListener('input',e=>{ui.lq=e.target.value;renderRows()});
+  $('#ls').addEventListener('change',e=>{ui.ls=e.target.value;renderRows()});
+  $('#mine').addEventListener('change',e=>{ui.mine=e.target.checked;renderRows()});
+  $('#cAll').addEventListener('click',()=>{ui.copen.clear();renderRows()});
+  $('#eAll').addEventListener('click',()=>{clientNames().concat('No client').forEach(c=>ui.copen.add(c));renderRows()});
+  view.querySelectorAll('[data-cst]').forEach(b=>b.addEventListener('click',()=>{ui.cst=b.dataset.cst;view.querySelectorAll('[data-cst]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRows()}));
+  $('#newBtn')&&$('#newBtn').addEventListener('click',()=>newJobDialog(''));
+  $('#clients').addEventListener('click',e=>{const nb=e.target.closest('[data-newfor]');if(nb){e.stopPropagation();newJobDialog(nb.dataset.newfor);return}
+    const sb2=e.target.closest('[data-sleep]');if(sb2){e.stopPropagation();setClientStatus(sb2.dataset.sleep,clientSt(sb2.dataset.sleep)==='Active'?'Sleeping':'Active');return}
+    const ch=e.target.closest('.chead');if(ch){const c=ch.dataset.client;ui.copen.has(c)?ui.copen.delete(c):ui.copen.add(c);renderRows();return}
+    const sv=e.target.closest('[data-start]');if(sv){e.stopPropagation();createVersion(sv.dataset.start,{label:'v1',num:1,status:'Budget',cost:0},{lines:{},auto:clone(companyAuto||DEF_AUTO)});return}
+    const tr=e.target.closest('tr[data-v]');if(tr)location.hash='v-'+tr.dataset.v});
+  $('#clients').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-v]');if(tr&&e.key==='Enter')location.hash='v-'+tr.dataset.v;
+    const ch=e.target.closest('.chead');if(ch&&(e.key==='Enter'||e.key===' ')&&e.target===ch){e.preventDefault();ch.click()}});
+}
+function renderRows(){
+  const box=$('#clients');if(!box)return;const q=ui.lq.trim().toLowerCase();
+  // one row per estimate version, grouped by client; a job's versions sit together, newest first
+  const jobRows=[...jobs.values()].filter(j=>(!ui.mine||j.owner===me)&&(ui.cst==='All'||clientSt(clientOf(j))===ui.cst)).map(j=>{const k=contractOf(j.id);
+    const vs=jobVers(j.id).filter(v=>(!ui.ls||stOf(v.head)===ui.ls)&&(!q||[clientOf(j),j.data.name,j.data.address,v.head.label].join(' ').toLowerCase().includes(q)));
+    const all=jobVers(j.id),hit=!q||[clientOf(j),j.data.name,j.data.address].join(' ').toLowerCase().includes(q);
+    return{j,k,vs,empty:!all.length&&!ui.ls&&hit,t:jobUpdated(j),s:jobSummary(j),c:clientOf(j)}}).filter(r=>r.vs.length||r.empty);
+  const groups={};jobRows.forEach(r=>(groups[r.c]=groups[r.c]||[]).push(r));
+  const names=Object.keys(groups).sort((a,b)=>a==='No client'?1:b==='No client'?-1:byName(a,b));
+  box.innerHTML=names.map(c=>{const g=groups[c].sort((a,b)=>b.t-a.t),open=ui.copen.has(c)||!!q,tot=g.reduce((a,r)=>a+(r.s.total||0),0),cs=clientSt(c),nv=g.reduce((a,r)=>a+r.vs.length,0);
+    const body=g.map(({j,k,vs,empty})=>empty?`<tr class="jfirst"><td><span class="job">${esc(j.data.name||'Untitled estimate')}</span><small>${esc(j.data.address||'')}</small></td><td colspan="5">${canEditJob(j)?`<button class="btn sm" data-start="${esc(j.id)}">Start v1</button>`:'<span class="sub">No versions</span>'}</td></tr>`
+      :vs.map((v,i)=>{const st=stOf(v.head),sg=k.sv&&k.sv.id===v.id,tot=sg?k.revised:+v.head.cost||0;
+        return `<tr data-v="${esc(v.id)}" tabindex="0" class="${i?'jnext':'jfirst'}"><td>${i?`<span class="sub">${esc(j.data.name||'')}</span>`:`<span class="job">${esc(j.data.name||'Untitled estimate')}</span><small>${esc(j.data.address||'')}</small>`}</td><td><b>${esc(v.head.label||'v'+(v.head.num||''))}</b></td><td><span class="pill ${pillCls(st)}">${esc(st)}</span></td><td>${esc(who(j.owner))}${!i&&superOf(j)?`<small>Super: ${esc(superOf(j))}</small>`:''}</td><td class="r num"><b>${money(tot)}</b>${sg&&k.approved?`<small>incl. ${money(k.approved)} in changes</small>`:''}</td><td class="num">${esc(when(Date.parse(v.updated_at)))}</td></tr>`}).join('')).join('');
+    return `<div class="client ${cs==='Sleeping'?'sleep':''}"><div class="chead" data-client="${esc(c)}" role="button" tabindex="0" aria-expanded="${open}"><span class="tw">${open?'▾':'▸'}</span><b>${esc(c)}</b>${cs==='Sleeping'?'<span class="pill">Sleeping</span>':''}<span class="sub">${nv} estimate${nv===1?'':'s'}</span><span class="ctot num">${money(tot)}</span>${canWrite&&c!=='No client'?`<button class="linkb" data-sleep="${esc(c)}">${cs==='Active'?'Mark sleeping':'Mark active'}</button>`:''}${canWrite?`<button class="linkb" data-newfor="${esc(c==='No client'?'':c)}">+ Estimate</button>`:''}</div>
+    ${open?`<div class="scroll"><table class="list stack jtbl"><thead><tr><th>Estimate</th><th>Version</th><th>Status</th><th>Estimator</th><th class="r">Total</th><th>Updated</th></tr></thead><tbody>${body}</tbody></table></div>`:''}</div>`}).join('')
+   ||`<p class="empty">${!listLoaded?'Loading…':!jobs.size?'No estimates yet. Start one with New estimate.':ui.cst==='Sleeping'?'No sleeping clients.':ui.cst==='Active'&&!q?'No active clients match. Try All clients.':'Nothing matches.'}</p>`;
+}
+function hubJobOptions(sel){return `<option value="">Not linked</option>${hubJobs.map(h=>`<option value="${esc(h.id)}" ${h.id===sel?'selected':''}>${esc(h.name||'Untitled job')}</option>`).join('')}`}
+const superNames=()=>{const t=Object.entries(members).filter(([,m])=>m.role==='supervisor').map(([e,m])=>m.name||e),a=[...t,...hubPeople.filter(p=>/super/i.test(p.role||'')).map(p=>p.name)],b=hubPeople.map(p=>p.name),c=hubJobs.map(h=>h.supervisor),d=[...jobs.values()].map(j=>(j.data.supervisor||'').trim());
+  return [...new Set([...a,...c,...d,...(a.length?[]:b)].filter(Boolean))].sort(byName)};
+const superOf=j=>(j.data.supervisor||'').trim()||((hubJobs.find(h=>h.id===j.data.hubJob)||{}).supervisor||'');
+const clientList=()=>`<datalist id="clientsDl">${clientNames().map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>`;
+function newJobDialog(client){
+  modal(`<h2>New estimate</h2><form id="nf"><div class="fld"><label for="nc">Client</label><input id="nc" list="clientsDl" required value="${esc(client||'')}" placeholder="Pick a client or type a new one" autocomplete="off">${clientList()}</div>
+  <div class="fld"><label for="nn">Estimate name</label><input id="nn" required placeholder="e.g. Kitchen and mudroom"></div>
+  <div class="fld"><label for="na">Address</label><input id="na"></div>
+  ${hubJobs.length?`<div class="fld"><label for="nh">Forecast job (optional)</label><select id="nh">${hubJobOptions('')}</select></div>`:''}
+  <p class="sub">Starts as v1 at Budget status. Save more versions from the estimate as it develops.</p>
+  <div class="acts"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Create</button></div></form>`);
+  if(client)$('#nn').focus();
+  $('#nh')&&$('#nh').addEventListener('change',e=>{const h=hubJobs.find(x=>x.id===e.target.value);if(h&&!$('#nn').value.trim())$('#nn').value=h.name||''});
+  $('#nf').addEventListener('submit',async e=>{e.preventDefault();const name=$('#nn').value.trim(),cl=$('#nc').value.trim();if(!name||!cl)return;
+    const jid=uid('j'),data={name,client:cl,address:$('#na').value.trim(),hubJob:$('#nh')?$('#nh').value:''};closeModal();
+    status('Saving…');const r=await sb.from('est_jobs').insert({id:jid,owner:me,data}).select('*');if(r.error){status('Could not create the job');return}
+    jobs.set(jid,r.data[0]);ui.copen.add(cl);await createVersion(jid,{label:'v1',num:1,status:'Budget',cost:0},{lines:{},auto:clone(companyAuto||DEF_AUTO)})});
+}
+async function createVersion(jid,head,body,go=true){
+  const id=uid('v');head={...head,createdBy:me,updatedBy:me,locked:false};
+  const r=await sb.from('est_versions').insert({id,job_id:jid,head,body}).select('id,job_id,head,updated_at');
+  if(r.error){status('Could not save the version');return null}
+  vers.set(id,r.data[0]);status('All changes saved');if(go)location.hash='v-'+id;return id;
+}
+async function newVersionFrom(vid){
+  await flush();const src=await sb.from('est_versions').select('job_id,head,body').eq('id',vid).maybeSingle();if(src.error||!src.data)return status('Could not copy that version');
+  const jid=src.data.job_id,num=Math.max(0,...jobVers(jid).map(v=>v.head.num||0))+1;
+  await createVersion(jid,{label:'v'+num,num,status:'Budget',cost:src.data.head.cost||0,from:src.data.head.label||''},clone(src.data.body||{lines:{}}));
+}
+function dupJobDialog(jid){
+  const j=jobs.get(jid),vs=jobVers(jid),sv=signedVer(jid);
+  modal(`<h2>Duplicate as a new estimate</h2><form id="df"><p class="sub">Makes a separate estimate to work from. Change orders aren't copied.</p>
+  <div class="fld"><label for="dc">Client</label><input id="dc" list="clientsDl" required value="${esc(j.data.client||'')}" autocomplete="off">${clientList()}</div>
+  <div class="fld"><label for="dn">New estimate name</label><input id="dn" required value="${esc((j.data.name||'Job')+' (copy)')}"></div>
+  <div class="fld"><label for="da">Address</label><input id="da" value="${esc(j.data.address||'')}"></div>
+  <div class="fld"><label for="dv">Copy</label><select id="dv">${vs[0]?`<option value="latest">Latest version only (${esc(vs[0].head.label||'')})</option>`:''}${sv&&sv!==vs[0]?`<option value="signed">Signed contract only (${esc(sv.head.label||'')})</option>`:''}<option value="all">All ${vs.length} versions</option></select></div>
+  <div class="acts"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Duplicate</button></div></form>`);
+  $('#df').addEventListener('submit',async e=>{e.preventDefault();const name=$('#dn').value.trim(),cl=$('#dc').value.trim();if(!name||!cl)return;const mode=$('#dv').value;closeModal();await flush();
+    const pick=mode==='all'?vs.slice().reverse():mode==='signed'?[sv]:[vs[0]];
+    status('Copying…');const ids=pick.filter(Boolean).map(v=>v.id);const src=ids.length?await sb.from('est_versions').select('id,head,body').in('id',ids):{data:[]};if(src.error)return status('Could not copy the versions');
+    const nid=uid('j'),data={...clone(j.data),name,client:cl,address:$('#da')?$('#da').value.trim():j.data.address,from:j.id};
+    const r=await sb.from('est_jobs').insert({id:nid,owner:me,data}).select('*');if(r.error)return status('Could not create the estimate');jobs.set(nid,r.data[0]);
+    let n=0,first=null;for(const v of pick.filter(Boolean)){const row=src.data.find(x=>x.id===v.id);if(!row)continue;n++;
+      const id=await createVersion(nid,{label:mode==='all'?(row.head.label||'v'+n):'v1',num:n,status:'Budget',cost:row.head.cost||0,from:`${j.data.name||'job'} ${row.head.label||''}`.trim()},clone(row.body||{lines:{}}),false);first=first||id}
+    ui.copen.add(cl);ui.tab='est';location.hash=first?'v-'+first:'';status('Duplicated as a new estimate')});
+}
+
+/* ---------- job page: versions + change orders ---------- */
+let jobSaveT=null,coView=null;
+function queueJobSave(j){status('Unsaved changes…');clearTimeout(jobSaveT);jobSaveT=setTimeout(async()=>{j.data.updatedBy=me;const r=await sb.from('est_jobs').update({data:clone(j.data),updated_at:nowIso()}).eq('id',j.id).select('id');status(r.error||!r.data||!r.data.length?'Could not save the job':'All changes saved')},600)}
+function renderJob(jid){
+  cur=null;coView=null;jobView=jid;const j=jobs.get(jid);
+  if(!j){view.innerHTML='<section class="band"><a href="#" class="back">← All clients</a><p class="note">That job wasn\'t found. It may have been deleted.</p></section>';return}
+  const ed=canEditJob(j),dis=ed?'':'disabled',vs=jobVers(jid),k=contractOf(jid);
+  view.innerHTML=`<section class="band"><a href="#" class="back">← All clients</a>
+  <div class="jhead"><div class="vtitle"><span class="jn">${esc(clientOf(j))}</span><input class="title vl" data-j="name" value="${esc(j.data.name)}" ${dis} aria-label="Job name"></div>
+   <div class="jmeta"><span class="sub">Estimator</span> ${isAdmin?`<select id="jo" class="inl">${Object.keys(members).sort().map(e=>`<option value="${esc(e)}" ${e===j.owner?'selected':''}>${esc(who(e))}</option>`).join('')}${members[j.owner]?'':`<option selected value="${esc(j.owner)}">${esc(who(j.owner))}</option>`}</select>`:`<b>${esc(who(j.owner))}</b>`}</div></div>
+  <div class="tools">${ed&&vs[0]?`<button class="btn pri" data-vact="newfrom" data-v="${esc(vs[0].id)}">New version from ${esc(vs[0].head.label||'latest')}</button>`:''}${ed&&!vs.length?`<button class="btn pri" id="firstV">Start estimate v1</button>`:''}${canWrite?'<button class="btn" id="jdup">Duplicate job</button>':''}${ed?'<button class="btn danger" id="jdel" style="margin-left:auto">Delete job</button>':''}</div>
+  <div class="scroll"><table class="list vtbl"><thead><tr><th>Estimate version</th><th>Status</th><th class="r">Total</th><th>Updated</th><th>By</th><th></th></tr></thead><tbody>
+  ${vs.map(v=>{const st=stOf(v.head),sg=st===SIGNED&&k.sv&&k.sv.id===v.id;return `<tr data-v="${esc(v.id)}" tabindex="0"><td><a class="vlink" href="#v-${esc(v.id)}">${esc(v.head.label||'v'+(v.head.num||''))}</a>${v.head.locked&&st!==SIGNED?' <span class="pill">Locked</span>':''}${v.head.from?` <span class="sub">from ${esc(v.head.from)}</span>`:''}</td><td><span class="pill ${pillCls(st)}">${esc(st)}</span></td><td class="r num"><b>${money(sg?k.revised:+v.head.cost||0)}</b>${sg&&k.approved?`<small>base ${money(+v.head.cost||0)} + changes ${money(k.approved)}</small>`:''}</td><td class="num">${esc(when(Date.parse(v.updated_at)))}</td><td>${esc(who(v.head.updatedBy))}</td>
+   <td class="r vacts">${ed?`<button class="btn sm" data-vact="newfrom" data-v="${esc(v.id)}">Copy as new version</button>${st===SIGNED?'':` <button class="btn sm" data-vact="lock" data-v="${esc(v.id)}">${v.head.locked?'Unlock':'Lock'}</button>`} <button class="btn sm danger" data-vact="del" data-v="${esc(v.id)}">Delete</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">No versions yet.</td></tr>'}
+  </tbody></table></div>
+  <p class="sub">Open a version for its client details, forecast link and line items. Once a version is the <b>Signed contract</b>, its change orders are on that version.</p></section>`;
+  view.querySelectorAll('[data-j]').forEach(el=>el.addEventListener('input',()=>{j.data[el.dataset.j]=el.value;queueJobSave(j)}));
+  $('#jo')&&$('#jo').addEventListener('change',async e=>{const r=await sb.from('est_jobs').update({owner:e.target.value,updated_at:nowIso()}).eq('id',jid).select('*');if(r.error||!r.data.length)return status('Could not change the estimator');jobs.set(jid,r.data[0]);renderJob(jid);status('Estimator changed')});
+  $('#firstV')&&$('#firstV').addEventListener('click',()=>createVersion(jid,{label:'v1',num:1,status:'Budget',cost:0},{lines:{},auto:clone(companyAuto||DEF_AUTO)}));
+  $('#jdup')&&$('#jdup').addEventListener('click',()=>dupJobDialog(jid));
+  const list=jobCOs(jid);
+  $('#jdel')&&$('#jdel').addEventListener('click',()=>{modal(`<h2>Delete ${esc(j.data.name||'this job')}?</h2><p>The job, its ${vs.length} estimate version${vs.length===1?'':'s'}${list.length?` and ${list.length} change order${list.length===1?'':'s'}`:''} will be removed for everyone. This can't be undone.</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="jdok">Delete job</button></div>`);
+    $('#jdok').addEventListener('click',async()=>{closeModal();const r=await sb.from('est_jobs').delete().eq('id',jid).select('id');if(r.error||!r.data.length)return status('Could not delete the job');jobs.delete(jid);for(const v of vs)vers.delete(v.id);for(const c of list)cos.delete(c.id);location.hash=''})});
+  const vt=view.querySelector('.vtbl');
+  vt.addEventListener('click',async e=>{const b=e.target.closest('[data-vact]');
+    if(!b){const tr=e.target.closest('tr[data-v]');if(tr&&!e.target.closest('a'))location.hash='v-'+tr.dataset.v;return}
+    const v=vers.get(b.dataset.v);if(!v)return;
+    if(b.dataset.vact==='newfrom')return newVersionFrom(v.id);
+    if(b.dataset.vact==='lock'){const head={...v.head,locked:!v.head.locked};const r=await sb.from('est_versions').update({head,updated_at:nowIso()}).eq('id',v.id).select('id,job_id,head,updated_at');if(!r.error&&r.data.length){vers.set(v.id,r.data[0]);renderJob(jid)}else status('Could not change the lock')}
+    else if(b.dataset.vact==='del')delVersionDialog(v.id)});
+  vt.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-v]');if(tr&&e.key==='Enter'&&e.target===tr)location.hash='v-'+tr.dataset.v});
+  view.querySelectorAll('.tools [data-vact="newfrom"]').forEach(b=>b.addEventListener('click',()=>newVersionFrom(b.dataset.v)));
+}
+/* change orders, shown as a tab on the signed contract version */
+function renderCOTab(){
+  const box=$('#tCO');if(!box||!cur||!cur.k)return;const k=cur.k,jid=cur.jobId,list=jobCOs(jid),ed=canEditJob(jobs.get(jid));
+  box.innerHTML=`<div class="tools">${ed?'<button class="btn pri" id="coNew">New change order</button>':''}<span class="sub">Against this signed contract (${money(k.base)}). Change orders use its Misc and Overhead + profit rates unless you override them.</span></div>
+  <div class="scroll"><table class="list cotbl"><thead><tr><th>#</th><th>Change order</th><th>Date</th><th>Status</th><th class="r">Cost</th><th class="r">Price</th><th>Approved</th></tr></thead><tbody>
+  ${list.map(c=>{const a=coAlloc(c,k.rules);return `<tr data-co="${esc(c.id)}" tabindex="0"><td class="num">CO-${esc(c.data.num||'')}</td><td><span class="job">${esc(c.data.title||'Untitled change')}</span></td><td class="num">${esc(c.data.date||'')}</td><td><span class="pill ${pillCls(c.data.status||'Draft')}">${esc(c.data.status||'Draft')}</span></td><td class="r num">${money(a.base)}</td><td class="r num"><b>${money(a.total)}</b></td><td class="sub">${c.data.status==='Approved'?esc([c.data.approvedOn,who(c.data.approvedBy)].filter(Boolean).join(' · ')):''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No change orders yet.</td></tr>'}
+  </tbody>${list.length?`<tfoot><tr><td></td><td>Approved</td><td></td><td></td><td></td><td class="r num"><b>${money(k.approved)}</b></td><td></td></tr><tr class="mut"><td></td><td>Draft (not in contract)</td><td></td><td></td><td></td><td class="r num">${money(k.pending)}</td><td></td></tr></tfoot>`:''}</table></div>`;
+  $('#coNew')&&$('#coNew').addEventListener('click',async()=>{const num=Math.max(0,...list.map(c=>c.data.num||0))+1,id=uid('c');
+    const data={num,title:'',date:today(),status:'Draft',desc:'',lines:[{id:uid('l'),code:'',desc:'',amt:null}],markup:true,files:[],createdBy:me,signedVersion:k.sv.id};
+    const r=await sb.from('est_change_orders').insert({id,job_id:jid,data}).select('*');if(r.error)return status('Could not create the change order');cos.set(id,r.data[0]);location.hash='c-'+id});
+  const ct=box.querySelector('.cotbl');
+  ct.addEventListener('click',e=>{const tr=e.target.closest('tr[data-co]');if(tr)location.hash='c-'+tr.dataset.co});
+  ct.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-co]');if(tr&&e.key==='Enter')location.hash='c-'+tr.dataset.co});
+}
+function delVersionDialog(vid){
+  const v=vers.get(vid);if(!v)return;const jid=v.job_id,signed=stOf(v.head)===SIGNED,n=jobCOs(jid).length,others=jobVers(jid).length-1;
+  modal(`<h2>Delete ${esc(v.head.label||'this estimate')}?</h2><p>This estimate version and its takeoffs, quotes and adjustments will be removed for everyone. This can't be undone.</p>
+  ${signed?`<p class="note warn">This is the job's signed contract.${n?` Its ${n} change order${n===1?'':'s'} stay on the job but won't count toward a contract until another version is signed.`:''}</p>`:''}
+  ${others?`<p class="sub">The other ${others} version${others===1?'':'s'} of this estimate stay.</p>`:`<p class="sub">It's the only version, so the whole estimate${n?` and its ${n} change order${n===1?'':'s'}`:''} will be removed.</p>`}
+  <div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="vdok">Delete</button></div>`);
+  $('#vdok').addEventListener('click',async()=>{closeModal();if(cur&&cur.id===vid){pend.h=pend.b=false;clearTimeout(saveT)}
+    const j=jobs.get(jid),client=j?clientOf(j):'';
+    const r=others?await sb.from('est_versions').delete().eq('id',vid).select('id'):await sb.from('est_jobs').delete().eq('id',jid).select('id');
+    if(r.error||!r.data||!r.data.length)return status('Could not delete the estimate');
+    vers.delete(vid);if(!others){jobs.delete(jid);for(const c of jobCOs(jid))cos.delete(c.id)}
+    status('Estimate deleted');cur=null;if(client)ui.copen.add(client);
+    if(location.hash===''||location.hash==='#')renderList();else location.hash=''});
+}
+
+/* ---------- change order editor ---------- */
+let coSaveT=null;
+const codeOptions=sel=>`<option value="">Choose cost code…</option>${GROUPS.filter(g=>!g.nomu).map(g=>`<optgroup label="${esc(g.code)} ${esc(g.name)}">${g.items.map(it=>`<option value="${esc(it.code)}" ${it.code===sel?'selected':''}>${esc(it.code)} · ${esc(it.name)}</option>`).join('')}</optgroup>`).join('')}`;
+function renderCO(id){
+  cur=null;jobView=null;coView=id;const c=cos.get(id);if(!c){view.innerHTML='<section class="band"><a href="#" class="back">← All clients</a><p class="note">That change order wasn\'t found.</p></section>';return}
+  const j=jobs.get(c.job_id)||{data:{}},k=contractOf(c.job_id),d=c.data,approved=d.status==='Approved',canJ=canEditJob(j),ed=canJ&&!approved,dis=ed?'':'disabled';
+  view.innerHTML=`<section class="band"><a href="#v-${esc((k.sv&&k.sv.id)||d.signedVersion||'')}" class="back jback" data-gotab="co">← ${esc(j.data.name||'Estimate')} ${esc(k.sv?k.sv.head.label||'':'')} · change orders</a>
+  <div class="ehead"><div><div class="vtitle"><span class="jn">${esc(clientOf(j))} · ${esc(j.data.name||'')} · CO-${esc(d.num||'')}</span><input class="title vl" data-c="title" value="${esc(d.title)}" ${dis} placeholder="What's changing?" aria-label="Change order title"></div>
+   <div class="fields">
+    <div class="fld"><label for="cd">Date</label><input id="cd" type="date" data-c="date" value="${esc(d.date||'')}" ${dis}></div>
+    <div class="fld"><label>Status</label>${canJ?`<div class="seg" role="group" aria-label="Status">${['Draft','Approved'].map(st=>`<button type="button" data-cst="${st}" aria-pressed="${(d.status||'Draft')===st}">${st}</button>`).join('')}</div>`:`<div class="ro">${esc(d.status||'Draft')}</div>`}</div>
+    <div class="fld"><label>Signed contract</label><div class="ro">${k.sv?esc(k.sv.head.label||'')+' · '+money(k.base):'—'}</div></div>
+    <div class="fld"><label class="chk" style="margin-top:22px"><input type="checkbox" class="ck" id="cmk" ${d.markup!==false?'checked':''} ${dis}> Add markups</label></div>
+   </div>
+   <div class="fld" style="margin-top:10px"><label for="cdesc">Description for the client</label><textarea id="cdesc" class="ta" rows="3" data-c="desc" ${dis}>${esc(d.desc||'')}</textarea></div></div>
+   <div class="sum"><div class="big"><span>This change order</span><b data-o="cotot"></b></div><div><span>Cost</span><b data-o="cocost"></b></div><div><span>General markups</span><b data-o="cogc"></b></div><div><span>Overhead + profit</span><b data-o="coohp"></b></div><div><span>Contract after this CO</span><b data-o="conew"></b></div></div>
+  </div>
+  ${approved?`<div class="note">Approved${d.approvedOn?' on '+esc(d.approvedOn):''}${d.approvedBy?' by '+esc(who(d.approvedBy)):''}. It's part of the revised contract and can't be edited${canJ?'. Set it back to Draft to make changes.':'.'}</div>`:''}
+  ${d.markup!==false?(()=>{const df=coDefaults(k.rules),mk=d.mk||{};return `<div class="comk"><div class="mkr"><label for="mkgc">General markups</label><input id="mkgc" class="cell r ${mk.gc!=null?'ovr':''}" data-mk="gc" inputmode="decimal" value="${esc(mk.gc!=null?fin(mk.gc):'')}" placeholder="${esc(fin(df.gc))}" ${dis}><span>%</span><b data-o="comkgc"></b>${mk.gc!=null&&ed?'<button class="linkb" data-cact="mkreset" data-k="gc">Use job rate</button>':`<span class="sub">job rate ${esc(fin(df.gc))}%</span>`}</div>
+   <div class="mkr"><label for="mkohp">Overhead + profit</label><input id="mkohp" class="cell r ${mk.ohp!=null?'ovr':''}" data-mk="ohp" inputmode="decimal" value="${esc(mk.ohp!=null?fin(mk.ohp):'')}" placeholder="${esc(fin(df.ohp))}" ${dis}><span>%</span><b data-o="comkohp"></b>${mk.ohp!=null&&ed?'<button class="linkb" data-cact="mkreset" data-k="ohp">Use job rate</button>':`<span class="sub">job rate ${esc(fin(df.ohp))}% markup</span>`}</div></div>`})():''}
+  <h2 class="h2">Line items <span class="sub">(enter cost; markups are added on top)</span></h2>
+  <div class="scroll"><table class="tkt colines"><thead><tr><th style="width:34%">Cost code</th><th>Description</th><th class="r" style="width:150px">Cost (+/−)</th><th style="width:40px"></th></tr></thead><tbody>
+  ${(d.lines||[]).map(l=>`<tr><td><select class="cell" data-l="${esc(l.id)}" data-f="code" ${dis} aria-label="Cost code">${codeOptions(l.code)}</select></td><td><input class="cell" data-l="${esc(l.id)}" data-f="desc" value="${esc(l.desc)}" ${dis} placeholder="e.g. Add 4 recessed lights in mudroom" aria-label="Description"></td><td><input class="cell r ${(+l.amt||0)<0?'neg':''}" data-l="${esc(l.id)}" data-f="amt" inputmode="decimal" value="${esc(fin(l.amt))}" ${dis} placeholder="0.00" aria-label="Cost"></td><td>${ed?`<button class="x" data-cact="ldel" data-l="${esc(l.id)}" aria-label="Remove line">×</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No lines yet.</td></tr>'}
+  </tbody></table></div>
+  <div class="tools">${ed?'<button class="btn sm" data-cact="ladd">+ Add line</button>':''}</div>
+  <h2 class="h2">Backup</h2>
+  <div class="files">${(d.files||[]).map(f=>`<div class="frow">${fileLink(f)} <span class="sub">${kb(f.size)} · ${esc(when(f.at))}</span>${ed?` <button class="x" data-cact="fdel" data-f="${esc(f.id)}" aria-label="Remove file">×</button>`:''}</div>`).join('')||'<p class="sub">No backup attached.</p>'}</div>
+  <div class="tools">${ed?`<label class="btn sm up">Upload backup<input type="file" hidden id="cofile" multiple accept=".pdf,image/*,.csv,.txt"></label>`:''}<button class="btn sm" id="copdf">Client PDF</button><button class="btn sm" id="copdfi">Internal PDF</button>${ed?'<button class="btn sm danger" id="codel" style="margin-left:auto">Delete change order</button>':''}<span class="sub" id="comsg"></span></div>
+  </section>`;
+  const tot=()=>{const a=coAlloc(c,k.rules),o=(s,v)=>{const el=view.querySelector(`[data-o="${s}"]`);if(el)el.textContent=v};
+    o('cotot',money(a.total));o('cocost',money(a.base));o('cogc',money(a.gc));o('coohp',money(a.ohp));o('comkgc',money(a.gc));o('comkohp',money(a.ohp));o('conew',money(k.revised+(approved?0:a.total)))};
+  tot();
+  const save=()=>{status('Unsaved changes…');clearTimeout(coSaveT);coSaveT=setTimeout(async()=>{c.data.updatedBy=me;const r=await sb.from('est_change_orders').update({data:clone(c.data),updated_at:nowIso()}).eq('id',id).select('id,updated_at');if(r.error||!r.data.length)return status('Could not save the change order');c.updated_at=r.data[0].updated_at;status('All changes saved')},600)};
+  view.querySelectorAll('[data-c]').forEach(el=>el.addEventListener('input',()=>{if(!ed)return;d[el.dataset.c]=el.value;save()}));
+  $('#cmk').addEventListener('change',e=>{if(!ed)return;d.markup=e.target.checked;save();renderCO(id)});
+  view.querySelectorAll('[data-mk]').forEach(el=>el.addEventListener('input',()=>{if(!ed)return;d.mk=d.mk||{};const v=num(el.value);if(v==null)delete d.mk[el.dataset.mk];else d.mk[el.dataset.mk]=v;el.classList.toggle('ovr',v!=null);tot();save()}));
+  view.querySelectorAll('[data-mk]').forEach(el=>el.addEventListener('change',()=>{if(ed)renderCO(id)}));
+  view.querySelector('.colines').addEventListener('input',e=>{const t=e.target;if(!ed||!t.dataset.l)return;const l=d.lines.find(x=>x.id===t.dataset.l);if(!l)return;l[t.dataset.f]=t.dataset.f==='amt'?num(t.value):t.value;if(t.dataset.f==='amt')t.classList.toggle('neg',(l.amt||0)<0);tot();save()});
+  view.querySelector('section').addEventListener('click',async e=>{const b=e.target.closest('[data-cact]');if(!b||!ed||coView!==id)return;const a=b.dataset.cact;
+    if(a==='ladd'){d.lines=d.lines||[];const nl={id:uid('l'),code:'',desc:'',amt:null};d.lines.push(nl);save();renderCO(id);const el=view.querySelector(`select[data-l="${nl.id}"]`);el&&el.focus()}
+    else if(a==='mkreset'){if(d.mk)delete d.mk[b.dataset.k];save();renderCO(id)}
+    else if(a==='ldel'){d.lines=d.lines.filter(x=>x.id!==b.dataset.l);save();renderCO(id)}
+    else if(a==='fdel'){d.files=(d.files||[]).filter(x=>x.id!==b.dataset.f);save();renderCO(id)}});
+  view.querySelectorAll('[data-cst]').forEach(b=>b.addEventListener('click',()=>{const st=b.dataset.cst;if(st===(d.status||'Draft'))return;
+    if(st==='Approved'){const a=coAlloc(c,k.rules);if(!a.base){status('Add at least one line with a cost before approving');return}
+      modal(`<h2>Approve CO-${esc(d.num)}?</h2><p>${money(a.total)} will be added to the contract, bringing it to ${money(k.revised+a.total)}. The change order locks once approved.</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="apok">Approve</button></div>`);
+      $('#apok').addEventListener('click',async()=>{closeModal();clearTimeout(coSaveT);const ra=coAlloc(c,k.rules);Object.assign(d,{status:'Approved',approvedOn:today(),approvedBy:me,rates:{gc:ra.gcPct,ohp:ra.ohpPct}});await sb.from('est_change_orders').update({data:clone(d),updated_at:nowIso()}).eq('id',id);status('Change order approved');renderCO(id)})}
+    else{Object.assign(d,{status:'Draft',approvedOn:'',approvedBy:''});delete d.rates;clearTimeout(coSaveT);sb.from('est_change_orders').update({data:clone(d),updated_at:nowIso()}).eq('id',id).then(()=>status('Back to draft'));renderCO(id)}}));
+  $('#cofile')&&$('#cofile').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';for(const f of files){if(f.size>20*1048576){status(`${f.name} is over the 20 MB limit`);continue}
+    const path=`${c.job_id}/co/${id}/${uid('f')}-${f.name.replace(/[^\w.\- ]+/g,'').replace(/\s+/g,'_').slice(-80)}`;status(`Uploading ${f.name}…`);
+    const up=await sb.storage.from('est-files').upload(path,f,{contentType:f.type||undefined,upsert:false});if(up.error){status(`Could not upload ${f.name}`);continue}
+    (d.files=d.files||[]).push({id:uid('f'),path:up.data&&up.data.path||path,name:f.name,size:f.size,at:Date.now(),by:me})}save();renderCO(id)});
+  $('#codel')&&$('#codel').addEventListener('click',()=>{modal(`<h2>Delete CO-${esc(d.num)}?</h2><p>This draft change order will be removed for everyone.</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="cdok">Delete</button></div>`);
+    $('#cdok').addEventListener('click',async()=>{closeModal();clearTimeout(coSaveT);const r=await sb.from('est_change_orders').delete().eq('id',id).select('id');if(r.error||!r.data.length)return status('Could not delete');cos.delete(id);ui.tab='co';location.hash=k.sv?'v-'+k.sv.id:'j-'+c.job_id})});
+  $('#copdf').addEventListener('click',()=>coPdf(id,'client'));$('#copdfi').addEventListener('click',()=>coPdf(id,'internal'));
+}
+async function coPdf(id,type){const internal=type==='internal';
+  const c=cos.get(id),say=t=>{const m=$('#comsg');if(m)m.textContent=t};if(!c)return;
+  say('Building PDF…');try{await loadPdf()}catch{say('Could not load the PDF tool.');return}
+  const j=jobs.get(c.job_id)||{data:{}},k=contractOf(c.job_id),d=c.data,a=coAlloc(c,k.rules);
+  const lines=(d.lines||[]).filter(l=>l.code&&+l.amt);const f=a.base?a.total/a.base:1;let left=r2(a.total);
+  const priced=lines.map((l,i)=>{const p=i===lines.length-1?left:r2((+l.amt)*f);left=r2(left-p);return[l.code,LINE[l.code]?LINE[l.code].name:'',l.desc||'',money(p)]});
+  const prior=r2(k.revised-(d.status==='Approved'?a.total:0));
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'letter'}),W=doc.internal.pageSize.getWidth(),M=40;
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(CO.name,M,48);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(CO.addr,M,63);
+  doc.setTextColor(20);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(`${internal?'Internal · ':''}Change Order CO-${d.num||''}`,W-M,48,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(d.date||repDate(),W-M,63,{align:'right'});
+  doc.setDrawColor(20);doc.setLineWidth(1);doc.line(M,74,W-M,74);
+  const info=[['Client',j.data.client||'—'],['Job',j.data.name||'—'],['Address',j.data.address||'—']];
+  if(internal)info.push(['Status',d.status||'Draft'],['Signed contract',k.sv?(k.sv.head.label||''):'—'],['Estimator',who((jobs.get(c.job_id)||{}).owner)]);
+  info.forEach(([x,v],i)=>{const xx=M+(i%3)*((W-2*M)/3),yy=92+Math.floor(i/3)*30;doc.setTextColor(110);doc.setFontSize(8);doc.text(x.toUpperCase(),xx,yy);doc.setTextColor(20);doc.setFontSize(10);doc.text(String(v).slice(0,44),xx,yy+13)});
+  let y=128+(info.length>3?30:0);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(d.title||'Change order',M,y);y+=16;doc.setFont('helvetica','normal');doc.setFontSize(10);
+  if(d.desc){const t=doc.splitTextToSize(d.desc,W-2*M);doc.text(t,M,y);y+=t.length*13+6}
+  // client: the scope of work only, no line prices or markup. internal: cost and marked-up price per line, plus the markup breakdown.
+  const head=internal?[['Code','Item','Description','Cost','Price']]:[['Code','Item','Description']];
+  const body=internal?lines.map((l,i)=>[...priced[i].slice(0,3),money(+l.amt),priced[i][3]]):lines.map(l=>[l.code,LINE[l.code]?LINE[l.code].name:'',l.desc||'']);
+  const last=head[0].length-1,money2=internal?{3:{halign:'right',cellWidth:76},4:{halign:'right',cellWidth:80}}:{};
+  doc.autoTable({startY:y,head,body,margin:{left:M,right:M},theme:'plain',styles:{fontSize:9,cellPadding:4,lineColor:[226,230,235],lineWidth:{bottom:.5}},headStyles:{fontStyle:'bold',textColor:[90,98,112],fontSize:8,lineWidth:{bottom:1},lineColor:[20,23,28]},columnStyles:{0:{cellWidth:44},1:{cellWidth:internal?130:170},...money2},didParseCell:x=>{if(internal&&x.section==='head'&&x.column.index>=3)x.cell.styles.halign='right'}});
+  y=doc.lastAutoTable.finalY+18;
+  const brk=internal?[['Cost',money(a.base)],[`General markups (${fin(a.gcPct||0)}%${d.mk&&d.mk.gc!=null?', overridden':''})`,money(a.gc)],[`Overhead + profit (${fin(a.ohpPct||0)}%${d.mk&&d.mk.ohp!=null?', overridden':''})`,money(a.ohp)]]:[];
+  if(d.markup===false&&internal)brk.splice(1,2,['Markups','Not applied']);
+  const tots=[...brk,['Contract before this change',money(prior)],['This change order',money(a.total)],['Contract after this change',money(prior+a.total)]];
+  if(y+tots.length*18+80>doc.internal.pageSize.getHeight()){doc.addPage();y=60}
+  tots.forEach(([x,v],i)=>{const g=i===tots.length-1;if(internal&&i===brk.length){doc.setDrawColor(200);doc.line(W-M-260,y-11,W-M,y-11);doc.setDrawColor(20);y+=6}doc.setFont('helvetica',g?'bold':'normal');doc.setFontSize(g?12:10);if(g){doc.line(W-M-260,y-11,W-M,y-11);y+=4}doc.text(x,W-M-260,y);doc.text(v,W-M,y,{align:'right'});y+=18});
+  if(!internal){y+=40;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(60);
+  [['Client approval',M],['TR Design Build',W/2+10]].forEach(([x,xx])=>{doc.line(xx,y,xx+220,y);doc.text(x+'   Date',xx,y+12)})}
+  const fname=`${(j.data.name||'Job').replace(/[^\w\- ]+/g,'').trim()} CO-${d.num||''}${internal?' (internal)':''}.pdf`;
+  say(await saveBlob(doc.output('blob'),fname));
+}
+
+/* ---------- estimate version view ---------- */
+async function openEst(id){
+  const v=vers.get(id);if(!v)return;
+  ui.open.clear();jobView=null;
+  cur={id,jobId:v.job_id,head:clone(v.head),body:{lines:{}},loaded:false};
+  renderEst();
+  const r=await sb.from('est_versions').select('head,body').eq('id',id).maybeSingle();
+  if(!cur||cur.id!==id)return;
+  if(r.error||!r.data){status('Could not load this estimate');return}
+  cur.head=clone(r.data.head||{});cur.body=clone(r.data.body||{});if(!cur.body.lines)cur.body.lines={};cur.loaded=true;
+  renderEst();
+}
+function renderEst(){
+  {const k=stOf(cur.head)===SIGNED?contractOf(cur.jobId):null;cur.k=k&&k.sv&&k.sv.id===cur.id?k:null}
+  if(ui.tab==='co'&&!cur.k)ui.tab='est';
+  const h=cur.head,j=jobs.get(cur.jobId)||{data:{}},ed=editable(),dis=ed?'':'disabled',canJ=canEditJob(j);
+  let lock='';
+  if(stOf(h)===SIGNED)lock=`<div class="note">Signed contract${h.signedOn?' since '+esc(h.signedOn):''}. The base price is locked; changes go through <button class="linkb" data-gotab="co">change orders</button>.${canJ?' To change it, pick a different status above.':''}</div>`;
+  else if(h.locked)lock=`<div class="note">This version is locked${canJ?'. Unlock it on the job page, or copy it as a new version to keep working.':'.'}</div>`;
+  else if(!canWrite)lock='<div class="note">View only: your access lets you read estimates but not change them.</div>';
+  else if(!ed)lock=`<div class="note">View only: this job belongs to ${esc(who(j.owner))}.</div>`;
+  else if(isAdmin&&j.owner!==me)lock=`<div class="note">You're editing ${esc(who(j.owner))}'s estimate.</div>`;
+  view.innerHTML=`<section class="band"><a href="#" class="back" data-client="${esc(clientOf(j))}">← ${esc(clientOf(j))}</a>
+  <div class="ehead"><div><div class="vtitle">${canJ?`<input class="jn jname" data-j="name" value="${esc(j.data.name||'')}" placeholder="Estimate name" aria-label="Estimate name">`:`<span class="jn">${esc(j.data.name||'Untitled estimate')}</span>`}<div class="vrow"><input class="title vl" data-h="label" value="${esc(h.label||'')}" ${dis} aria-label="Version name">${jobVers(cur.jobId).length>1?`<select id="vsw" class="inl" aria-label="Switch version">${jobVers(cur.jobId).map(v=>`<option value="${esc(v.id)}" ${v.id===cur.id?'selected':''}>${esc(v.head.label||'v'+v.head.num)} · ${esc(stOf(v.head))}</option>`).join('')}</select>`:''}</div></div>
+    <div class="fields">
+      <div class="fld"><label for="vjc">Client</label>${canJ?`<input id="vjc" data-j="client" list="clientsDl" value="${esc(j.data.client||'')}" autocomplete="off">${clientList()}`:`<div class="ro">${esc(j.data.client||'—')}</div>`}</div>
+      <div class="fld"><label for="vja">Address</label>${canJ?`<input id="vja" data-j="address" value="${esc(j.data.address||'')}">`:`<div class="ro">${esc(j.data.address||'—')}</div>`}</div>
+      <div class="fld"><label for="hs">Status</label><select id="hs" data-st ${dis&&!(stOf(h)===SIGNED&&canJ)?'disabled':''}>${STATUSES.map(s=>`<option ${stOf(h)===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="fld"><label for="vjo">Estimator</label>${isAdmin?`<select id="vjo">${Object.keys(members).sort().map(e=>`<option value="${esc(e)}" ${e===j.owner?'selected':''}>${esc(who(e))}</option>`).join('')}${members[j.owner]?'':`<option selected value="${esc(j.owner)}">${esc(who(j.owner))}</option>`}</select>`:`<div class="ro">${esc(who(j.owner))}</div>`}</div>
+      <div class="fld"><label for="vjs">Supervisor</label>${canJ?`<input id="vjs" data-j="supervisor" list="superDl" value="${esc(j.data.supervisor||'')}" placeholder="${esc(superOf(j)||'Pick or type a name')}" autocomplete="off"><datalist id="superDl">${superNames().map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`:`<div class="ro">${esc(superOf(j)||'—')}</div>`}</div>
+      ${hubJobs.length?`<div class="fld"><label for="vjh">Forecast job</label>${canJ&&hubJobs.length?`<select id="vjh" data-j="hubJob">${hubJobOptions(j.data.hubJob||'')}</select>`:`<div class="ro">${esc((hubJobs.find(x=>x.id===j.data.hubJob)||{}).name||(hubJobs.length?'Not linked':'Available on the TR Hub'))}</div>`}</div>`:''}
+    </div></div>
+    <div class="sum">${cur.k?`<div class="big"><span>Revised contract</span><b data-o="srev"></b></div><div><span>Base contract</span><b data-o="sprice"></b></div><div><span>Approved changes</span><b data-o="sco"></b></div><div><span>Draft changes (not included)</span><b class="mut" data-o="spend"></b></div>`:`<div class="big"><span>Estimate total</span><b data-o="sprice"></b></div>`}<div><span>Trade costs</span><b data-o="sbase"></b></div><div><span>General markups</span><b data-o="sgen"></b></div><div><span>Overhead + profit</span><b data-o="sohp"></b></div><div><span>Overrides</span><b data-o="sovr"></b></div></div>
+  </div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="est" aria-selected="${ui.tab!=='auto'&&ui.tab!=='rep'}">Estimate</button><button class="tab" role="tab" data-tab="auto" aria-selected="${ui.tab==='auto'}">Auto markups</button><button class="tab" role="tab" data-tab="rep" aria-selected="${ui.tab==='rep'}">Reports</button>${cur.k?`<button class="tab" role="tab" data-tab="co" aria-selected="${ui.tab==='co'}">Change orders <i class="cnt">${jobCOs(cur.jobId).length}</i></button><button class="tab soon" disabled title="Coming soon">Purchase orders <i>soon</i></button>`:''}</div>
+  <div id="tAuto" ${ui.tab==='auto'?'':'hidden'}></div>
+  <div id="tRep" ${ui.tab==='rep'?'':'hidden'}></div>
+  <div id="tCO" ${ui.tab==='co'?'':'hidden'}></div>
+  <div id="tEst" ${['auto','rep','co'].includes(ui.tab)?'hidden':''}>
+  <div class="tools"><input type="search" id="gq" placeholder="Find a cost code or item" value="${esc(ui.q)}" aria-label="Find cost code">
+    <label class="chk"><input type="checkbox" id="only" ${ui.only?'checked':''}> Only lines with values</label>
+    <button class="btn sm" id="colAll">Collapse all</button><button class="btn sm" id="expAll">Expand all</button>
+    <button class="btn sm" id="csv">Copy as CSV</button>
+    ${canJ?'<button class="btn sm" id="dup">Save as new version</button>':''}${canWrite?'<button class="btn sm" id="jdup2">Duplicate as new estimate</button>':''}${canJ?'<button class="btn sm danger" id="vdel">Delete</button>':''}</div>
+  ${lock}${cur.loaded?'':'<p class="note">Loading estimate…</p>'}
+  <div class="scroll"><table class="grid" id="grid"></table></div></div></section>`;
+  grid=$('#grid');bindEst();renderGrid();renderAuto();if(ui.tab==='rep')renderRep();if(ui.tab==='co')renderCOTab();
+}
+function bindEst(){
+  view.querySelectorAll('[data-h]').forEach(el=>el.addEventListener('input',()=>{if(!editable())return;cur.head[el.dataset.h]=el.value;queueSave('h')}));
+  $('#hs')&&$('#hs').addEventListener('change',e=>{const st=e.target.value,was=stOf(cur.head),canJ=canEditJob(jobs.get(cur.jobId));
+    if(was===SIGNED){if(!canJ)return;e.target.value=SIGNED;const n=jobCOs(cur.jobId).length;
+      modal(`<h2>Change ${esc(cur.head.label||'this version')} to ${esc(st)}?</h2><p>It will no longer be the signed contract and it unlocks for editing.${n?` The job's ${n} change order${n===1?'':'s'} stay on the job but won't count toward a contract until a version is signed again.`:''}</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="usok">Change to ${esc(st)}</button></div>`);
+      $('#usok').addEventListener('click',async()=>{closeModal();Object.assign(cur.head,{status:st,locked:false,signedOn:'',signedBy:''});pend.h=true;await flush();renderEst();status(`Changed to ${st}`)});return}
+    if(!editable())return;
+    if(st!==SIGNED){cur.head.status=st;queueSave('h');return}
+    e.target.value=stOf(cur.head);const other=signedVer(cur.jobId);
+    if(other&&other.id!==cur.id){modal(`<h2>Already signed</h2><p>${esc(other.head.label||'Another version')} is this job's signed contract. A job can only have one.</p><div class="acts"><button class="btn pri" data-act="close">OK</button></div>`);return}
+    const T=totals();modal(`<h2>Mark ${esc(cur.head.label||'this version')} as the signed contract?</h2><p>The base contract becomes <b>${money(T.cost)}</b> and this version locks. From then on, changes are made with change orders.</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="sgok">Mark signed</button></div>`);
+    $('#sgok').addEventListener('click',async()=>{closeModal();Object.assign(cur.head,{status:SIGNED,locked:true,signedOn:today(),signedBy:me});pend.h=true;await flush();renderEst();status('Marked as signed contract')})});
+
+  const showTab=tb=>{ui.tab=tb;view.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tb));$('#tAuto').hidden=tb!=='auto';$('#tRep').hidden=tb!=='rep';$('#tCO').hidden=tb!=='co';$('#tEst').hidden=tb!=='est';if(tb==='auto')renderAuto();else if(tb==='rep')renderRep();else if(tb==='co')renderCOTab();else refreshTotals()};
+  view.querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
+  view.querySelectorAll('[data-gotab]').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.gotab)));
+  {const j=jobs.get(cur.jobId);view.querySelectorAll('.ehead [data-j]').forEach(el=>el.addEventListener('input',()=>{if(!canEditJob(j))return;j.data[el.dataset.j]=el.dataset.j==='supervisor'?el.value.trimStart():el.value;
+    if(el.dataset.j==='hubJob'&&!(j.data.supervisor||'').trim()){const h=hubJobs.find(x=>x.id===el.value);if(h&&h.supervisor){j.data.supervisor=h.supervisor;const si=$('#vjs');if(si)si.value=h.supervisor}}
+    queueJobSave(j)}))}
+  bindAuto();bindRep();
+  $('#gq').addEventListener('input',e=>{ui.q=e.target.value;renderGrid()});
+  $('#only').addEventListener('change',e=>{ui.only=e.target.checked;renderGrid()});
+  $('#colAll').addEventListener('click',()=>{GROUPS.forEach(g=>ui.collapsed.add(g.code));ui.open.clear();renderGrid()});
+  $('#expAll').addEventListener('click',()=>{ui.collapsed.clear();renderGrid()});
+  $('#csv').addEventListener('click',copyCsv);
+  $('#dup')&&$('#dup').addEventListener('click',()=>newVersionFrom(cur.id));
+  $('#vdel')&&$('#vdel').addEventListener('click',()=>delVersionDialog(cur.id));
+  $('#jdup2')&&$('#jdup2').addEventListener('click',()=>dupJobDialog(cur.jobId));
+  $('#vsw')&&$('#vsw').addEventListener('change',e=>{location.hash='v-'+e.target.value});
+  $('#vjo')&&$('#vjo').addEventListener('change',async e=>{const r=await sb.from('est_jobs').update({owner:e.target.value,updated_at:nowIso()}).eq('id',cur.jobId).select('*');if(r.error||!r.data.length)return status('Could not change the estimator');jobs.set(cur.jobId,r.data[0]);renderEst();status('Estimator changed')});
+  grid.addEventListener('input',onGridInput);
+  grid.addEventListener('change',onUpload);
+  grid.addEventListener('focusin',e=>{if(e.target.classList.contains('subin')&&!e.target.readOnly)comboOpen(e.target)});
+  grid.addEventListener('keydown',comboKey,true);
+  grid.addEventListener('click',onGridClick);
+  grid.addEventListener('keydown',onGridKey);
+  grid.addEventListener('focusout',()=>setTimeout(()=>{if(grid.contains(document.activeElement))return;if(needRender){needRender=false;renderGrid()}else refreshTotals()},0));
+}
+function renderAuto(){
+  const box=$('#tAuto');if(!box||!cur)return;const ed=editable(),dis=ed?'':'disabled',rules=autoRules(),used=new Set(rules.map(r=>r.code));
+  const same=JSON.stringify(rules)===JSON.stringify(norm(companyAuto||DEF_AUTO));
+  box.innerHTML=`<p class="note">Each markup fills its cost code as a percent of a base. <b>General markups</b> use the trade costs: every cost line except the auto markups and Overhead &amp; Profit (now <b data-o="abase"></b>). <b>Overhead + Profit</b> uses the job subtotal: trade costs plus the general markups (now <b data-o="asub"></b>). Typing your own number over an auto line on the Estimate tab overrides it.</p>
+  <div class="scroll"><table class="atbl"><thead><tr><th style="width:56px">On</th><th>Cost code</th><th class="r" style="width:120px">Percent</th><th class="r" style="width:190px">Amount</th><th style="width:44px"></th></tr></thead><tbody>
+  ${rules.map((r,i)=>r.code==='OHP'?'':`<tr><td><input type="checkbox" class="ck" data-ai="${i}" data-af="on" ${r.on?'checked':''} ${dis} aria-label="Markup on"></td>
+  <td><select class="cell" data-ai="${i}" data-af="code" ${dis} aria-label="Cost code">${Object.values(LINE).filter(it=>!OHP_CODES.includes(it.code)&&(it.code===r.code||!used.has(it.code))).map(it=>`<option value="${it.code}" ${it.code===r.code?'selected':''}>${it.code} · ${esc(it.name)}</option>`).join('')}</select></td>
+  <td class="r"><input class="cell r" data-ai="${i}" data-af="pct" inputmode="decimal" value="${esc(fin(r.pct))}" ${dis} aria-label="Percent"></td>
+  <td class="r num" data-o="aamt:${i}"></td><td>${dis?'':`<button class="x" data-aact="del" data-ai="${i}" aria-label="Remove markup">×</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No general markups. Add one below.</td></tr>'}
+  </tbody></table></div>
+  ${(()=>{const o=ohpRule()||{pct:0,on:false};return `<div class="ohp"><div class="ohph"><label class="chk"><input type="checkbox" class="ck" data-ai="ohp" data-af="on" ${o.on?'checked':''} ${dis}> <b>Overhead + Profit</b></label>
+   <div class="ohpin"><div class="seg" role="group" aria-label="Enter as">${['markup','margin'].map(m=>`<button type="button" data-aact="ohpmode" data-m="${m}" aria-pressed="${(o.mode||'markup')===m}" ${dis}>${m==='markup'?'Markup':'Margin'}</button>`).join('')}</div>
+   <input class="cell r" data-ai="ohp" data-af="pct" inputmode="decimal" value="${esc(fin(o.mode==='margin'?toMargin(o.pct):o.pct))}" ${dis} aria-label="Overhead plus profit ${o.mode==='margin'?'margin':'markup'} percent"> %</div></div>
+   <p class="sub eq" data-o="ohp:eq"></p>
+   <div class="ohps"><div><span>20002 Contractor Overhead <em data-o="ohpp:o"></em></span><b data-o="ohp:o"></b></div><div><span>20001 Contractor Profit <em data-o="ohpp:p"></em></span><b data-o="ohp:p"></b></div><div><span>Total</span><b data-o="ohp:t"></b></div></div>
+   <p class="sub">Split half and half. Markup is figured on the job subtotal; margin is the share of the estimate total.</p></div>`})()}
+  <div class="tools">${ed?'<button class="btn sm" data-aact="add">+ Add markup</button>'+(same?'':'<button class="btn sm" data-aact="reset">Reset to company defaults</button>'):''}${ed&&isAdmin&&!same?'<button class="btn sm" data-aact="savedef">Make these the company defaults</button>':''}</div>
+  <p class="sub">${same?'These match the company defaults.':'This estimate differs from the company defaults.'} New estimates start with the company defaults; changing the defaults later doesn't alter estimates already started.</p>`;
+  refreshAuto();
+}
+function refreshAuto(){
+  const box=$('#tAuto');if(!box||!cur)return;const B=bases(),b=box.querySelector('[data-o=abase]'),s=box.querySelector('[data-o=asub]');if(b)b.textContent=money(B.base);if(s)s.textContent=money(B.sub);
+  autoRules().forEach((r,i)=>{const el=box.querySelector(`[data-o="aamt:${i}"]`);if(!el||!LINE[r.code])return;const l=cur.body.lines[r.code]||{},bs=LINE[r.code].g.nomu?B.sub:B.base;el.textContent=!r.on?'Off':l.ov!=null?`Overridden: ${money(l.ov)}`:money(bs*(r.pct||0)/100)});
+  const o=ohpRule(),half=o&&o.on?(o.pct||0)/2:0,amt=c=>{const l=cur.body.lines[c]||{};return l.ov!=null?l.ov:B.sub*half/100},so=(k,v)=>{const e=box.querySelector(`[data-o="${k}"]`);if(e)e.textContent=v};
+  so('ohpp:o',`${fin(half)}%`);so('ohpp:p',`${fin(half)}%`);so('ohp:o',money(amt('20002'))+((cur.body.lines['20002']||{}).ov!=null?' (overridden)':''));so('ohp:p',money(amt('20001'))+((cur.body.lines['20001']||{}).ov!=null?' (overridden)':''));so('ohp:t',money(amt('20001')+amt('20002')));
+  if(o)so('ohp:eq',o.mode==='margin'?`Same as a ${fin(o.pct)}% markup on the subtotal.`:`Same as a ${fin(toMargin(o.pct))}% margin on the estimate total.`);
+}
+const ownAuto=()=>{const n=autoRules();if(cur.body.auto!==n)cur.body.auto=clone(n);return cur.body.auto};
+function bindAuto(){
+  const box=$('#tAuto');
+  box.addEventListener('input',e=>{const t=e.target,f=t.dataset.af;if(!f||!editable())return;const rs=ownAuto();let r;
+    if(t.dataset.ai==='ohp'){r=rs.find(x=>x.code==='OHP');if(!r)rs.push(r={code:'OHP',pct:0,on:true})}else r=rs[+t.dataset.ai];if(!r)return;
+    if(f==='on')r.on=t.checked;else if(f==='pct'){const v=num(t.value)??0;r.pct=r.code==='OHP'&&r.mode==='margin'?toMarkup(v):v}else r.code=t.value;
+    if(f==='pct')refreshAuto();else renderAuto();refreshTotals();queueSave('b')});
+  box.addEventListener('focusout',()=>setTimeout(()=>{if(!box.contains(document.activeElement))renderAuto()},0));
+  box.addEventListener('click',async e=>{const b=e.target.closest('[data-aact]');if(!b||!editable())return;const a=b.dataset.aact;
+    if(a==='add'){const rs=ownAuto(),used=new Set(rs.map(r=>r.code)),it=Object.values(LINE).find(x=>!used.has(x.code)&&!OHP_CODES.includes(x.code));if(it)rs.push({code:it.code,pct:0,on:true})}
+    else if(a==='del')ownAuto().splice(+b.dataset.ai,1);
+    else if(a==='ohpmode'){const rs=ownAuto();let r=rs.find(x=>x.code==='OHP');if(!r)rs.push(r={code:'OHP',pct:0,on:true});r.mode=b.dataset.m}
+    else if(a==='reset')cur.body.auto=clone(companyAuto||DEF_AUTO);
+    else if(a==='savedef'){const rules=clone(autoRules());companyAuto=rules;try{await setSetting('automarkups',{rules,updatedBy:me});status('Company defaults saved')}catch(err){status('Could not save the company defaults')}renderAuto();return}
+    renderAuto();refreshTotals();queueSave('b')});
+}
+/* ---------- reports ---------- */
+const CO={name:'TR Design Build',addr:'134 Old Ridgefield Rd  •  Wilton, CT 06897-3048  •  203-664-1303'};
+const repBury=()=>(cur.body.rep&&Array.isArray(cur.body.rep.bury))?cur.body.rep.bury:['12010'];
+const srcText=k=>srcOf(k)[0];
+const repCO=()=>!!(cur&&cur.k&&ui.rco!==false);
+function reportModel(type){
+  const B=bases(),lines={},K=repCO()?cur.k:null;for(const c in LINE){const k=calc(c,B),co=K?(K.appr[c]||0):0;lines[c]={amt:r2(k.cost+co),k,added:0,co}}
+  let buried=0,recv=[];const bury=type==='client'?repBury().filter(c=>LINE[c]):[];
+  if(bury.length){
+    for(const c in LINE){const it=LINE[c];if(it.g.code==='ALW'||it.g.nomu||bury.includes(c))continue;if(lines[c].amt>0)recv.push(c)}
+    const base=recv.reduce((a,c)=>a+lines[c].amt,0);
+    if(base>0){bury.forEach(c=>{buried+=lines[c].amt;lines[c].amt=0});buried=r2(buried);let left=buried;
+      recv.sort((a,b)=>lines[a].amt-lines[b].amt).forEach((c,i)=>{const add=i===recv.length-1?left:r2(buried*lines[c].amt/base);left=r2(left-add);lines[c].added=add;lines[c].amt=r2(lines[c].amt+add)})}
+    else recv=[];
+  }
+  let total=r2(Object.values(lines).reduce((a,l)=>a+l.amt,0));
+  const want=r2(totals().cost+(K?K.approved:0)),gap=r2(want-total);   // cents lost to per-line rounding go on the largest line
+  if(gap){const big=Object.keys(lines).filter(c=>LINE[c].g.code!=='ALW').sort((a,b)=>lines[b].amt-lines[a].amt)[0];if(big){lines[big].amt=r2(lines[big].amt+gap);total=want}}
+  return {B,lines,buried,recv,bury,total,K};
+}
+function reportRows(m,type){
+  const rows=[],client=type==='client';
+  for(const G of GROUPS){
+    const items=G.items.filter(it=>Math.abs(m.lines[it.code].amt)>=0.005);if(!items.length)continue;
+    const gt=items.reduce((a,it)=>a+m.lines[it.code].amt,0),gcode=G.code==='ALW'?'':G.code;
+    if(client&&ui.rdetail==='groups'){rows.push({k:'l',c:[gcode,G.name,'',money(gt)]});continue}
+    rows.push({k:'g',c:[gcode,G.name]});
+    for(const it of items){const L=m.lines[it.code],k=L.k,code=G.code==='ALW'&&client?'':it.code;
+      if(client)rows.push({k:'l',c:[code,it.name,k.l.note||'',money(L.amt)]});
+      else{rows.push({k:'l',c:[code,it.name,[subName(k.l.sub),k.l.note].filter(Boolean).join(' · '),srcText(k),money(L.amt)],ov:k.isOv});
+        if(ui.rtk)for(const r of k.l.tk||[])rows.push({k:'t',c:['',[r.area,r.item].filter(Boolean).join(' · '),`${fin(r.qty)||0} ${r.unit||''}${r.waste?` + ${fin(r.waste)}% waste`:''} @ ${money(r.price||0)}`,'',money(rowExt(r))]})}
+    }
+    rows.push({k:'gt',c:client?['',G.name+' total','',money(gt)]:['',G.name+' total','','',money(gt)]});
+  }
+  return rows;
+}
+function reportTotals(m,type){
+  if(type==='client')return m.K&&m.K.approved?[['Signed contract',money(m.K.base)],['Approved change orders',money(m.K.approved)],['Revised contract',money(m.total)]]:[['Total',money(m.total)]];
+  const ohp=GROUPS.filter(g=>g.nomu).reduce((a,g)=>a+g.items.reduce((b,it)=>b+m.lines[it.code].amt,0),0);
+  const tc=m.B.base+(m.K?m.K.ab.cost:0),base=[['Trade costs',money(tc)],['General markups',money(m.total-tc-ohp)],['Overhead + profit',money(ohp)]];
+  return m.K?[...base,['Signed contract',money(m.K.base)],['Approved change orders',money(m.K.approved)],['Revised contract',money(m.total)]]:[...base,['Total',money(m.total)]];
+}
+const repDate=()=>new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+function renderRep(){
+  const box=$('#tRep');if(!box||!cur)return;const t=ui.rtype,client=t==='client',m=reportModel(t),rows=reportRows(m,t),h=rh(),ed=editable();
+  const cand=Object.values(LINE).filter(it=>(it.g.code==='12000'||it.g.nomu)&&(Math.abs(m.lines[it.code].k.cost)>=0.005||repBury().includes(it.code)));
+  const seg=(name,opts,val)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button type="button" data-rset="${name}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div>`;
+  const hd=client?['Code','Item','Description','Amount']:['Code','Item','Sub · note','Source','Amount'];
+  box.innerHTML=`<div class="ropts">
+   <div class="rrow"><span class="rl">Report</span>${seg('rtype',[['client','Client'],['internal','Internal']],t)}</div>
+   ${cur.k?`<div class="rrow"><span class="rl">Change orders</span><label class="chk"><input type="checkbox" class="ck" id="rco" ${repCO()?'checked':''}> Include approved change orders (${money(cur.k.approved)})</label></div>`:''}
+   ${client?`<div class="rrow"><span class="rl">Detail</span>${seg('rdetail',[['lines','Line items'],['groups','Cost code totals only']],ui.rdetail)}</div>
+   <div class="rrow top"><span class="rl">Spread into other cost codes</span><div class="bury">${cand.map(it=>`<label class="chk"><input type="checkbox" class="ck" data-bury="${it.code}" ${repBury().includes(it.code)?'checked':''}> ${it.code} ${esc(it.name)} <span class="sub">${money(m.lines[it.code].k.cost)}</span></label>`).join('')||'<span class="sub">No general condition or overhead lines have amounts yet.</span>'}</div></div>
+   <p class="sub">${m.buried?`${money(m.buried)} is spread across ${m.recv.length} cost code${m.recv.length===1?'':'s'} in proportion to their amounts. Allowances and Overhead + Profit don't receive any of it.`:m.bury.length?'Nothing to spread yet: the checked lines are $0, or there are no trade lines to spread them into.':'Nothing is spread; every line shows as entered.'}</p>`
+   :`<div class="rrow"><span class="rl">Takeoff backup</span><label class="chk"><input type="checkbox" class="ck" id="rtk" ${ui.rtk?'checked':''}> Include takeoff rows under each line</label></div>`}
+   <div class="rrow"><button class="btn pri" id="rpdf">Download PDF</button><span class="sub" id="rmsg"></span></div>
+  </div>
+  <article class="paper"><header><div><b class="co">${CO.name}</b><div class="sub">${esc(CO.addr)}</div></div><div class="rt">${m.K&&m.K.approved?(client?'Revised contract':'Internal · revised contract'):(client?'Estimate':'Internal estimate')}<span>${esc(repDate())}</span></div></header>
+   <div class="pjob"><div><span>Job</span>${esc(h.name||'Untitled')}</div><div><span>Client</span>${esc(h.client||'—')}</div><div><span>Address</span>${esc(h.address||'—')}</div>${client?'':`<div><span>Version</span>${esc(h.label||'—')}</div><div><span>Estimator</span>${esc(who(h.ownerId))}</div><div><span>Status</span>${esc(h.status||'Draft')}</div>`}</div>
+   <div class="scroll"><table class="ptbl"><thead><tr>${hd.map((x,i)=>`<th class="${i===hd.length-1?'r':''}">${x}</th>`).join('')}</tr></thead><tbody>
+   ${rows.map(r=>r.k==='g'?`<tr class="pg"><td>${esc(r.c[0])}</td><td colspan="${hd.length-1}">${esc(r.c[1])}</td></tr>`:`<tr class="p${r.k}${r.ov?' pov':''}">${r.c.map((c,i)=>`<td class="${i===r.c.length-1?'r num':''}">${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${hd.length}" class="empty">No lines have amounts yet.</td></tr>`}
+   </tbody></table></div>
+   <table class="ptot">${reportTotals(m,t).map(([a,b],i,arr)=>`<tr class="${i===arr.length-1?'grand':''}"><td>${a}</td><td class="r num">${b}</td></tr>`).join('')}</table>
+  </article>`;
+}
+function bindRep(){
+  const box=$('#tRep');
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-rset]');if(b){ui[b.dataset.rset]=b.dataset.v;renderRep();return}if(e.target.closest('#rpdf'))makePdf()});
+  box.addEventListener('change',e=>{const t=e.target;
+    if(t.id==='rtk'){ui.rtk=t.checked;renderRep();return}
+    if(t.id==='rco'){ui.rco=t.checked;renderRep();return}
+    if(t.dataset.bury){const set=new Set(repBury());t.checked?set.add(t.dataset.bury):set.delete(t.dataset.bury);cur.body.rep={...(cur.body.rep||{}),bury:[...set]};if(editable())queueSave('b');renderRep()}});
+}
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.append(sc)})}
+let pdfReady=null;
+const loadPdf=()=>(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)?Promise.resolve():pdfReady||(pdfReady=loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js').then(()=>loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js')).catch(e=>{pdfReady=null;throw e}));
+async function makePdf(){
+  const msg=$('#rmsg'),say=t=>{if(msg)msg.textContent=t};
+  say('Building PDF…');
+  try{await loadPdf()}catch{say('Could not load the PDF tool. Check your connection and try again.');return}
+  const t=ui.rtype,client=t==='client',m=reportModel(t),rows=reportRows(m,t),h=rh();
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'letter'}),W=doc.internal.pageSize.getWidth(),M=40;
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(CO.name,M,48);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(CO.addr,M,63);
+  doc.setTextColor(20);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(m.K&&m.K.approved?(client?'Revised contract':'Internal · revised contract'):(client?'Estimate':'Internal estimate'),W-M,48,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(repDate(),W-M,63,{align:'right'});
+  doc.setDrawColor(20);doc.setLineWidth(1);doc.line(M,74,W-M,74);
+  const info=[['Job',h.name||'Untitled'],['Client',h.client||'—'],['Address',h.address||'—']];if(!client)info.push(['Version',h.label||'—'],['Estimator',who(h.ownerId)],['Status',h.status||'Draft']);
+  let y=92;doc.setFontSize(10);info.forEach(([a,b],i)=>{const x=M+(i%3)*((W-2*M)/3),yy=y+Math.floor(i/3)*30;doc.setTextColor(110);doc.setFontSize(8);doc.text(a.toUpperCase(),x,yy);doc.setTextColor(20);doc.setFontSize(10);doc.text(String(b).slice(0,48),x,yy+13)});
+  y+=Math.ceil(info.length/3)*30+6;
+  const hd=client?['Code','Item','Description','Amount']:['Code','Item','Sub · note','Source','Amount'],last=hd.length-1;
+  const body=rows.map(r=>r.k==='g'?[{content:r.c[0],styles:{fontStyle:'bold',fillColor:[238,241,245]}},{content:r.c[1],colSpan:last,styles:{fontStyle:'bold',fillColor:[238,241,245]}}]
+    :r.c.map((c,i)=>({content:c,styles:r.k==='gt'?{fontStyle:'bold'}:r.k==='t'?{textColor:[100,100,100],fontSize:8}:r.ov&&i===last?{textColor:[193,18,31]}:{}})));
+  doc.autoTable({startY:y,head:[hd],body,margin:{left:M,right:M,bottom:50},theme:'plain',styles:{fontSize:9,cellPadding:{top:4,bottom:4,left:4,right:4},lineColor:[226,230,235],lineWidth:{bottom:.5}},
+    headStyles:{fontStyle:'bold',textColor:[90,98,112],fontSize:8,lineWidth:{bottom:1},lineColor:[20,23,28]},
+    columnStyles:client?{0:{cellWidth:44},1:{cellWidth:170},[last]:{halign:'right',cellWidth:90}}:{0:{cellWidth:44},1:{cellWidth:150},3:{cellWidth:66},[last]:{halign:'right',cellWidth:86}},
+    didParseCell:d=>{if(d.section==='head'&&d.column.index===last)d.cell.styles.halign='right'}});
+  y=doc.lastAutoTable.finalY+14;
+  const tots=reportTotals(m,t);if(y+tots.length*18+20>doc.internal.pageSize.getHeight()-50){doc.addPage();y=50}
+  tots.forEach(([a,b],i)=>{const g=i===tots.length-1;doc.setFont('helvetica',g?'bold':'normal');doc.setFontSize(g?12:10);doc.setTextColor(20);if(g){doc.setLineWidth(1);doc.line(W-M-240,y-11,W-M,y-11);y+=4}doc.text(a,W-M-240,y);doc.text(b,W-M,y,{align:'right'});y+=18});
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(`${h.name||'Estimate'}  ·  Page ${i} of ${n}`,W-M,doc.internal.pageSize.getHeight()-24,{align:'right'})}
+  const fname=`${(h.name||'Estimate').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,' ')}${h.label?' '+h.label.replace(/[^\w\- ]+/g,''):''} - ${client?'Client':'Internal'} Estimate.pdf`;
+  say(await saveBlob(doc.output('blob'),fname));
+}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+async function onUpload(e){
+  const t=e.target;if(t.type!=='file'||!t.files||!t.files.length||!editable())return;
+  const code=t.dataset.c,kind=t.dataset.up,rid=t.dataset.r,files=[...t.files],est=cur;t.value='';
+  for(const f of files){
+    if(f.size>20*1048576){status(`${f.name} is over the 20 MB limit`);continue}
+    status(`Uploading ${f.name}…`);
+    const path=`${est.jobId}/${est.id}/${uid('f')}-${f.name.replace(/[^\w.\- ]+/g,'').replace(/\s+/g,'_').slice(-80)}`;
+    const up=await sb.storage.from('est-files').upload(path,f,{contentType:f.type||undefined,upsert:false});
+    if(up.error){status(`Could not upload ${f.name}`);continue}
+    if(cur!==est)return;
+    const l=L(code),meta={path:up.data&&up.data.path||path,name:f.name,size:f.size,at:Date.now(),by:me};
+    if(kind==='rfp'){(l.rfp=l.rfp||[]).push({id:uid('f'),note:'',...meta})}
+    else if(kind==='q'){l.q=l.q||[];l.q.push({id:uid('q'),sub:'',amt:null,date:today(),note:'',sel:!l.q.some(x=>x.sel),...meta})}
+    else{const arr=kind==='qatt'?l.q:l.adj,r=(arr||[]).find(x=>x.id===rid);if(r)Object.assign(r,meta)}
+  }
+  if(cur===est){if(grid.contains(document.activeElement))needRender=true;else renderGrid();queueSave('b')}
+}
+function newSubDialog(code,row,pre){
+  const g=LINE[code].g.name;
+  modal(`<h2>New subcontractor</h2><form id="sf"><div class="fld"><label for="sn">Company name</label><input id="sn" required value="${esc(pre||'')}"></div>
+  <div class="fld"><label for="subtr">Trade</label><input id="subtr" value="${esc(g)}"></div>
+  <div class="fld"><label for="sc1">Contact</label><input id="sc1"></div><div class="fld"><label for="sc2">Phone</label><input id="sc2" inputmode="tel"></div><div class="fld"><label for="sc3">Email</label><input id="sc3" type="email"></div>
+  <p class="sub">Added to the shared list, so everyone can pick this sub on future quotes.</p>
+  <div class="acts"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Add</button></div></form>`);
+  $('#sf').addEventListener('submit',async e=>{e.preventDefault();const name=$('#sn').value.trim();if(!name)return;
+    const ct={name:$('#sc1').value.trim(),cell:$('#sc2').value.trim(),email:$('#sc3').value.trim()};Object.keys(ct).forEach(k=>{if(!ct[k])delete ct[k]});
+    const s={id:uid('s'),name,trade:$("#subtr").value.trim(),csi:[LINE[code].g.code],contacts:Object.keys(ct).length?[ct]:[]};subs=[...subs,s];row.sub=s.id;if(row.sel)L(code).sub=s.id;closeModal();renderGrid();queueSave('b');
+    try{const d=await getSetting('subs');const list=d&&Array.isArray(d.list)?d.list:[];await setSetting('subs',{list:[...list.filter(x=>x.id!==s.id),s]})}catch(err){status('Could not save the new sub to the shared list')}});
+}
+function renderGrid(){
+  if(!grid)return;const ed=editable(),dis=ed?'':'disabled',q=ui.q.trim().toLowerCase();
+  const K=cur.k,X=K?2:0;   // signed contract: Base / Approved changes / Revised columns
+  let h=`<thead><tr><th></th><th>Code</th><th>Item</th><th>Subcontractor</th><th>Note</th><th>Source</th><th class="r">${K?'Base contract':'Amount'}</th>${K?'<th class="r cocol">Approved changes</th><th class="r cocol">Revised</th>':''}</tr></thead>`;let shown=0;
+  for(const G of GROUPS){
+    const items=G.items.filter(it=>{if(q&&!(it.code+' '+it.name+' '+it.desc+' '+G.code+' '+G.name).toLowerCase().includes(q))return false;if(ui.only){const c=calc(it.code);if(!(c.cost||c.tk!=null||c.l.note||(c.l.q||[]).length||(c.l.rfp||[]).length||c.hasAdj||c.l.sub||(K&&K.appr[it.code])))return false}return true});
+    if(!items.length&&!(G.custom&&!G.items.length&&!q&&!ui.only))continue;shown++;
+    const col=ui.collapsed.has(G.code)&&!q;
+    h+=`<tbody><tr class="gh" data-act="grp" data-g="${G.code}"><td><button class="tw" data-act="grp" data-g="${G.code}" aria-expanded="${!col}" aria-label="Toggle group">${col?'▸':'▾'}</button></td><td class="code">${G.code}</td><td colspan="4" class="gname">${esc(G.name)}${canWrite?`<button class="linkb addi" data-act="additem" data-g="${G.code}" title="Add a cost code to this category">+ Item</button>`:''}</td><td class="r num" data-o="gc:${G.code}"></td>${K?`<td class="r num cocol" data-o="gco:${G.code}"></td><td class="r num" data-o="grv:${G.code}"></td>`:''}</tr></tbody>`;
+    if(col)continue;h+='<tbody>';
+    for(const it of items){const c=calc(it.code),open=ui.open.has(it.code),n=['tk','rfp','q','adj'].reduce((a,k)=>a+((c.l[k]||[]).length),0);
+      h+=`<tr class="ln" data-c="${it.code}"><td><button class="tw" data-act="tk" data-c="${it.code}" aria-expanded="${open}" title="Takeoff, RFP, quotes and adjustments">${open?'▾':'▸'}${n?`<i>${n}</i>`:''}</button></td><td class="code">${it.code}</td><td class="nm">${esc(it.name)}${it.desc?`<small>${esc(it.desc)}</small>`:''}</td><td class="subc"><input class="cell subin" data-c="${it.code}" data-f="lsub" value="${esc(c.l.sub?(subName(c.l.sub)||'(removed sub)'):'')}" ${dis?'readonly':''} placeholder="${dis?'—':'Type or pick…'}" autocomplete="off" aria-label="Subcontractor" role="combobox" aria-expanded="false"></td><td><input class="cell" data-c="${it.code}" data-f="note" value="${esc(c.l.note||'')}" ${dis} placeholder="—" aria-label="Note"></td><td class="srcc" data-o="src:${it.code}"></td><td class="costc"><input class="cell r" data-c="${it.code}" data-f="ov" inputmode="decimal" ${dis} placeholder="0.00" aria-label="Amount"></td>${K?`<td class="r num cocol" data-o="co:${it.code}"></td><td class="r num rv" data-o="rv:${it.code}"></td>`:''}</tr>`;
+      if(open)h+=linePanel(it,c,dis);
+    }
+    h+='</tbody>';
+  }
+  if(!shown)h+=`<tbody><tr><td colspan="${7+X}" class="empty">${ui.only?'No lines have values yet. Untick “Only lines with values” to see every cost code.':'No cost codes match that search.'}</td></tr></tbody>`;
+  if(canWrite)h+=`<tbody><tr><td></td><td colspan="${6+X}" style="border:0;padding-top:14px"><button class="btn sm" data-act="addcat">+ Add category</button> <a class="linkb" href="#codes">Manage cost codes</a></td></tr></tbody>`;
+  grid.innerHTML=h;refreshTotals();
+}
+const PTABS=[['tk','Takeoff'],['rfp','RFP'],['q','Quotes'],['adj','Adjustments']];
+const blobUrl=id=>'/_blob/'+encodeURIComponent(id);
+let claudeDl=null;   // in Claude, downloads go through the page's download capability
+async function saveBlob(blob,fname){
+  try{if(claudeDl){await claudeDl.save({filename:fname,data:blob});return 'PDF ready.'}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fname;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return 'PDF downloaded.'}
+  catch{return 'Download was cancelled or blocked.'}
+}
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
+const fileLink=f=>!f||!f.path?'':f.path.startsWith('asset:')?`<a class="flink" href="${esc(blobUrl(f.path.slice(6)))}" target="_blank" rel="noopener">${esc(f.name||'File')}</a>`:`<a class="flink" href="#" data-file="${esc(f.path)}">${esc(f.name||'File')}</a>`;
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-file]');if(!a)return;e.preventDefault();const w=window.open('','_blank');
+  const r=await sb.storage.from('est-files').createSignedUrl(a.dataset.file,3600);if(r.error||!r.data){if(w)w.close();status('Could not open that file');return}
+  if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl});
+const subName=id=>{const x=subs.find(s=>s.id===id);return x?x.name:''};
+function subLine(id){const x=subs.find(s=>s.id===id),ct=x&&Array.isArray(x.contacts)&&x.contacts[0];if(!ct)return'';
+  const ph=ct.cell||ct.phone||'';return `<small class="subct">${esc([ct.name,ph,ct.email].filter(Boolean).join(' · '))}${x.contacts.length>1?` <span title="${esc(x.contacts.slice(1).map(c=>[c.name,c.cell||c.phone,c.email].filter(Boolean).join(' · ')).join('\n'))}">+${x.contacts.length-1} more</span>`:''}</small>`}
+function upBtn(kind,code,label,extra=''){return sb&&canWrite?`<label class="btn sm up">${label}<input type="file" hidden data-up="${kind}" data-c="${code}" ${extra} accept=".pdf,image/*,.csv,.txt"></label>`:''}
+function linePanel(it,c,dis){
+  const code=it.code,t=ui.ptab[code]||'tk',l=c.l;
+  const tabs=PTABS.map(([k,lab])=>{const n=(l[k]||[]).length;return `<button type="button" class="ptab" data-act="ptab" data-c="${code}" data-t="${k}" aria-pressed="${t===k}">${lab}${n?` <i>${n}</i>`:''}</button>`}).join('');
+  const body=t==='rfp'?rfpBody(it,c,dis):t==='q'?qBody(it,c,dis):t==='adj'?adjBody(it,c,dis):tkBody(it,c,dis);
+  return `<tr class="tkrow"><td></td><td colspan="${6+(cur.k?2:0)}"><div class="tk"><div class="ptabs" role="group" aria-label="${esc(code)} detail">${tabs}</div>${body}</div></td></tr>`;
+}
+const noUp=()=>'';
+function rfpBody(it,c,dis){const code=it.code,rows=c.l.rfp||[];
+  return `<div class="tkh"><b>${esc(code)} ${esc(it.name)} · RFP</b><span class="msg">The request for proposal sent to subs.</span></div>
+  <div class="scroll"><table class="tkt ftbl"><thead><tr><th>File</th><th style="width:150px">Uploaded</th><th>Note</th><th style="width:40px"></th></tr></thead><tbody>
+  ${rows.map(f=>`<tr><td>${fileLink(f)} <span class="sub">${kb(f.size)}</span></td><td class="sub">${esc(when(f.at))}${f.by?' · '+esc(who(f.by)):''}</td><td><input class="cell" data-k="rfp" data-c="${code}" data-r="${esc(f.id)}" data-f="note" value="${esc(f.note)}" ${dis} placeholder="—" aria-label="Note"></td><td>${dis?'':`<button class="x" data-act="kdel" data-k="rfp" data-c="${code}" data-r="${esc(f.id)}" aria-label="Remove file">×</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="empty" style="padding:14px!important">No RFP uploaded yet.</td></tr>'}
+  </tbody></table></div><div class="tools">${dis?'':upBtn('rfp',code,'Upload RFP','multiple')}</div>${noUp(dis)}`}
+/* ---- subcontractor picker: type to filter, or click to see the list ---- */
+const pop=document.createElement('div');pop.className='subpop';pop.setAttribute('role','listbox');pop.hidden=true;document.body.append(pop);
+let cb=null; // {input, code, k, r, items, hi}
+function subTarget(inp){const code=inp.dataset.c,l=L(code);if(inp.dataset.k==='q'){const r=(l.q||[]).find(x=>x.id===inp.dataset.r);return{l,row:r,code}}return{l,row:l,code}}
+const subMatch=(x,q)=>!q||[x.name,x.trade,...(x.contacts||[]).map(c=>c.name)].join(' ').toLowerCase().includes(q);
+function comboOpen(inp){cb={input:inp,code:inp.dataset.c,hi:0,orig:inp.value};inp.select();inp.setAttribute('aria-expanded','true');comboFilter(true)}
+function comboFilter(all){
+  if(!cb)return;const inp=cb.input,raw=inp.value.trim(),q=all?'':raw.toLowerCase(),g=LINE[cb.code].g,fit=x=>Array.isArray(x.csi)&&x.csi.includes(g.code);
+  const list=[...subs].sort((a,b)=>a.name.localeCompare(b.name)).filter(x=>subMatch(x,q)),top=list.filter(fit),rest=list.filter(x=>!fit(x));
+  const items=[];let h='';
+  const item=x=>{items.push({id:x.id});return `<div class="si" role="option" data-i="${items.length-1}"><b>${esc(x.name)}</b><span>${esc(x.trade||'')}</span></div>`};
+  if(top.length)h+=`<div class="sg">${esc(g.code)} ${esc(g.name)}</div>`+top.map(item).join('');
+  if(rest.length)h+=`<div class="sg">${top.length?'All other subcontractors':'Subcontractors'}</div>`+rest.map(item).join('');
+  if(!list.length)h+=`<div class="sg">No subcontractor matches “${esc(raw)}”</div>`;
+  const tgt=subTarget(inp);if(tgt.row&&tgt.row.sub){items.push({clear:true});h+=`<div class="si act" role="option" data-i="${items.length-1}">Clear subcontractor</div>`}
+  items.push({add:true,name:all?'':raw});h+=`<div class="si act add" role="option" data-i="${items.length-1}">+ Add ${raw&&!all?`“${esc(raw)}”`:'a new subcontractor'} to the list</div>`;
+  cb.items=items;cb.hi=Math.min(cb.hi,items.length-1);if(q)cb.hi=0;pop.innerHTML=h;pop.hidden=false;comboHi();comboPlace();
+}
+function comboHi(){pop.querySelectorAll('.si').forEach(el=>el.classList.toggle('hi',+el.dataset.i===cb.hi));const el=pop.querySelector('.si.hi');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'})}
+function comboPlace(){if(!cb)return;const r=cb.input.getBoundingClientRect(),below=innerHeight-r.bottom;pop.style.left=Math.max(8,Math.min(r.left,innerWidth-328))+'px';pop.style.width=Math.max(r.width,320)+'px';
+  if(below<240&&r.top>below){pop.style.top='';pop.style.bottom=(innerHeight-r.top+4)+'px';pop.style.maxHeight=Math.min(360,r.top-16)+'px'}else{pop.style.bottom='';pop.style.top=(r.bottom+4)+'px';pop.style.maxHeight=Math.min(360,below-16)+'px'}}
+function comboClose(restore){if(!cb)return;const inp=cb.input;if(restore){const t=subTarget(inp);inp.value=t.row&&t.row.sub?(subName(t.row.sub)||'(removed sub)'):''}inp.setAttribute('aria-expanded','false');pop.hidden=true;cb=null}
+function comboPick(i){
+  if(!cb)return;const it=cb.items[i],inp=cb.input,{l,row,code}=subTarget(inp);if(!it||!row)return comboClose(true);
+  if(it.add){comboClose(true);newSubDialog(code,row,it.name);return}
+  const id=it.clear?'':it.id;row.sub=id;if(row!==l&&row.sel)l.sub=id;
+  comboClose();inp.value=id?subName(id):'';inp.blur();renderGrid();queueSave('b');
+}
+function comboKey(e){
+  if(!cb||e.target!==cb.input)return;
+  if(e.key==='ArrowDown'){e.preventDefault();cb.hi=Math.min(cb.hi+1,cb.items.length-1);comboHi()}
+  else if(e.key==='ArrowUp'){e.preventDefault();cb.hi=Math.max(cb.hi-1,0);comboHi()}
+  else if(e.key==='Enter'){e.preventDefault();comboPick(cb.hi)}
+  else if(e.key==='Escape'){e.preventDefault();comboClose(true);e.target.blur()}
+  else if(e.key==='Tab')comboClose(true);
+}
+pop.addEventListener('mousedown',e=>e.preventDefault());
+pop.addEventListener('click',e=>{const el=e.target.closest('.si');if(el)comboPick(+el.dataset.i)});
+document.addEventListener('focusout',e=>{if(cb&&e.target===cb.input)setTimeout(()=>{if(cb&&document.activeElement!==cb.input)comboClose(true)},120)});
+addEventListener('resize',()=>cb&&comboPlace());addEventListener('scroll',()=>cb&&comboPlace(),true);
+function qBody(it,c,dis){const code=it.code,rows=c.l.q||[];
+  return `<div class="tkh"><b>${esc(code)} ${esc(it.name)} · quotes</b><span class="msg">${c.qs?`Selected quote feeds the line${c.hasAdj?', plus adjustments':''}.`:rows.length?'Select a quote to feed the line.':''}</span></div>
+  <div class="scroll"><table class="tkt qtbl"><thead><tr><th style="width:64px">Use</th><th style="width:26%">Subcontractor</th><th class="r" style="width:130px">Amount</th><th style="width:150px">Date</th><th>File</th><th>Note</th><th style="width:40px"></th></tr></thead><tbody>
+  ${rows.map(r=>{const a=`data-k="q" data-c="${code}" data-r="${esc(r.id)}"`;return `<tr class="${r.sel?'qsel':''}"><td><input type="radio" class="ck" name="qs-${code}" ${a} data-f="sel" ${r.sel?'checked':''} ${dis} aria-label="Use this quote"></td>
+   <td><input class="cell subin" ${a} data-f="sub" value="${esc(r.sub?(subName(r.sub)||'(removed sub)'):'')}" ${dis?'readonly':''} placeholder="${dis?'—':'Type or pick a sub…'}" autocomplete="off" aria-label="Subcontractor" role="combobox" aria-expanded="false">${subLine(r.sub)}</td>
+   <td><input class="cell r" ${a} data-f="amt" inputmode="decimal" value="${esc(fin(r.amt))}" ${dis} placeholder="0.00" aria-label="Quote amount"></td>
+   <td><input class="cell" type="date" ${a} data-f="date" value="${esc(r.date)}" ${dis} aria-label="Quote date"></td>
+   <td>${r.path?fileLink(r):dis?'':upBtn('qatt',code,'Attach',`data-r="${esc(r.id)}"`)}</td>
+   <td><input class="cell" ${a} data-f="note" value="${esc(r.note)}" ${dis} placeholder="—" aria-label="Note"></td>
+   <td>${dis?'':`<button class="x" data-act="kdel" data-k="q" data-c="${code}" data-r="${esc(r.id)}" aria-label="Remove quote">×</button>`}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty" style="padding:14px!important">No quotes yet. Upload a scan or add a quote by hand.</td></tr>'}
+  </tbody></table></div><div class="tools">${dis?'':upBtn('q',code,'Upload quote','multiple')+`<button class="btn sm" data-act="qadd" data-c="${code}">+ Add quote without file</button>`+(c.qs?`<button class="linkb" data-act="qnone" data-c="${code}">Stop using a quote</button>`:'')}</div>${noUp(dis)}`}
+function adjBody(it,c,dis){const code=it.code,rows=c.l.adj||[];
+  const from=c.bsrc==='quote'?`selected quote${c.qs&&subName(c.qs.sub)?' from '+esc(subName(c.qs.sub)):''}`:c.bsrc==='takeoff'?'takeoff total':c.bsrc==='manual'?'amount typed before adjustments':'nothing yet';
+  return `<div class="tkh"><b>${esc(code)} ${esc(it.name)} · adjustments</b><span class="msg">${rows.length?'The amount on the main screen is locked while adjustments exist.':'Adding an adjustment locks the amount on the main screen.'}</span></div>
+  ${rows.length?`<p class="sub">Starting amount: <b class="num">${money(c.basis)}</b>, from the ${from}.${c.bsrc==='manual'&&(c.qs||c.tk!=null)&&!dis?` <button class="linkb" data-act="clrbase" data-c="${code}">Start from the ${c.qs?'quote':'takeoff'} instead</button>`:''}</p>`:''}
+  <div class="scroll"><table class="tkt atbl2"><thead><tr><th style="width:150px">Date</th><th>Description</th><th class="r" style="width:140px">Amount (+/−)</th><th>File</th><th style="width:40px"></th></tr></thead><tbody>
+  ${rows.map(r=>{const a=`data-k="adj" data-c="${code}" data-r="${esc(r.id)}"`;return `<tr><td><input class="cell" type="date" ${a} data-f="date" value="${esc(r.date)}" ${dis} aria-label="Date"></td>
+   <td><input class="cell" ${a} data-f="note" value="${esc(r.note)}" ${dis} placeholder="e.g. Added 2 recessed lights per walkthrough" aria-label="Description"></td>
+   <td><input class="cell r ${r.amt<0?'neg':''}" ${a} data-f="amt" inputmode="decimal" value="${esc(fin(r.amt))}" ${dis} placeholder="+0.00 or −0.00" aria-label="Adjustment amount"></td>
+   <td>${r.path?fileLink(r):dis?'':upBtn('aatt',code,'Attach',`data-r="${esc(r.id)}"`)}</td>
+   <td>${dis?'':`<button class="x" data-act="kdel" data-k="adj" data-c="${code}" data-r="${esc(r.id)}" aria-label="Remove adjustment">×</button>`}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty" style="padding:14px!important">No adjustments.</td></tr>'}
+  </tbody>${rows.length?`<tfoot><tr><td colspan="2">Adjustments <span class="num" data-o="adjs:${code}"></span></td><td class="r num" data-o="adjt:${code}"></td><td colspan="2" class="sub">adjusted amount</td></tr></tfoot>`:''}</table></div>
+  <div class="tools">${dis?'':`<button class="btn sm" data-act="adjadd" data-c="${code}">+ Add adjustment</button>`}</div>`}
+function tkBody(it,c,dis){
+  const rows=c.l.tk||[];
+  return `<div class="tkh"><b>${esc(it.code)} ${esc(it.name)} · takeoff</b><span class="msg" data-o="tkmsg:${it.code}"></span></div>
+  <div class="scroll"><table class="tkt"><thead><tr><th style="width:22%">Area / room</th><th>Item</th><th class="r" style="width:90px">Qty</th><th style="width:84px">Unit</th><th class="r" style="width:84px">Waste %</th><th class="r" style="width:110px">Unit price</th><th class="r" style="width:120px">Extended</th><th style="width:40px"></th></tr></thead><tbody>
+  ${rows.map(r=>{const a=`data-c="${it.code}" data-r="${esc(r.id)}"`;return `<tr><td><input class="cell" ${a} data-f="area" value="${esc(r.area)}" ${dis} placeholder="Room" aria-label="Area"></td><td><input class="cell" ${a} data-f="item" value="${esc(r.item)}" ${dis} placeholder="e.g. Baseboard 1x6" aria-label="Item"></td><td><input class="cell r" ${a} data-f="qty" inputmode="decimal" value="${esc(fin(r.qty))}" ${dis} aria-label="Quantity"></td><td><select class="cell" ${a} data-f="unit" ${dis} aria-label="Unit">${UNITS.map(u=>`<option ${r.unit===u?'selected':''}>${u}</option>`).join('')}</select></td><td><input class="cell r" ${a} data-f="waste" inputmode="decimal" value="${esc(fin(r.waste))}" ${dis} placeholder="0" aria-label="Waste percent"></td><td><input class="cell r" ${a} data-f="price" inputmode="decimal" value="${esc(fin(r.price))}" ${dis} placeholder="0.00" aria-label="Unit price"></td><td class="r num" data-o="x:${esc(r.id)}"></td><td>${dis?'':`<button class="x" data-act="tkdel" ${a} aria-label="Remove row">×</button>`}</td></tr>`}).join('')}
+  ${rows.length?'':`<tr><td colspan="8" class="empty" style="padding:14px!important">No takeoff rows yet. Rows you add here total up and feed the ${esc(it.code)} cost line.</td></tr>`}
+  </tbody><tfoot><tr><td colspan="6">${dis?'':`<button class="btn sm" data-act="tkadd" data-c="${it.code}">+ Add row</button>`}</td><td class="r num" data-o="tkt:${it.code}"></td><td></td></tr></tfoot></table></div>`;
+}
+const setO=(k,v)=>{const el=grid&&grid.querySelector(`[data-o="${k}"]`)||view.querySelector(`[data-o="${k}"]`);if(el)el.textContent=v;return el};
+function refreshTotals(){
+  if(!cur||!grid)return;const T=totals();
+  const B0=bases(),ohp0=GROUPS.filter(g=>g.nomu).reduce((s,g)=>s+T.g[g.code].cost,0),ab=cur.k?cur.k.ab:{cost:0,gc:0,ohp:0};
+  const tc=B0.base+ab.cost,ohp=ohp0+ab.ohp,tot=T.cost+(cur.k?cur.k.approved:0);   // with a signed contract, the breakdown covers base + approved changes
+  setO('sprice',money(T.cost));setO('sbase',money(tc));setO('sgen',money(tot-tc-ohp));const om=(ohpRule()||{}).mode==='margin';
+  setO('sohp',money(ohp)+(om?(tot?` · ${(ohp/tot*100).toFixed(2)}% margin`:''):((tot-ohp)?` · ${(ohp/(tot-ohp)*100).toFixed(2)}% markup`:'')));
+  const so=setO('sovr',String(T.ovr));so&&so.classList.toggle('ovn',T.ovr>0);
+  for(const G of GROUPS){const g=T.g[G.code];setO('gc:'+G.code,g.cost?money(g.cost):'');
+    if(cur.k){const co=G.items.reduce((a,it)=>a+(cur.k.appr[it.code]||0),0);setO('gco:'+G.code,co?money(co):'');setO('grv:'+G.code,(g.cost+co)?money(g.cost+co):'')}}
+  if(cur.k){setO('sco',money(cur.k.approved));setO('srev',money(T.cost+cur.k.approved));setO('spend',money(cur.k.pending))}
+  const base=bases();
+  grid.querySelectorAll('tr.ln').forEach(tr=>{
+    const code=tr.dataset.c,c=calc(code,base),isOv=c.isOv;
+    if(cur.k){const co=cur.k.appr[code]||0;setO('co:'+code,co?(co>0?'+':'')+money(co):'');setO('rv:'+code,(c.cost+co)?money(c.cost+co):'')}
+    const ci=tr.querySelector('[data-f=ov]'),shown=c.l.ov!=null||c.fb!=null||!!c.rule||c.hasAdj;if(document.activeElement!==ci)ci.value=shown?fin(c.cost):'';
+    const lock=c.hasAdj&&!c.rule;ci.readOnly=lock;ci.classList.toggle('locked',lock);ci.title=lock?'Locked: this amount comes from adjustments. Change it on the Adjustments tab.':'';
+    ci.classList.toggle('ovr',isOv);ci.classList.toggle('fromtk',!isOv&&c.l.ov==null&&(c.fb!=null||!!c.rule||c.hasAdj));
+    const s=grid.querySelector(`[data-o="src:${code}"]`),[st,sc]=srcOf(c);s.innerHTML=st?`<span class="b ${sc}">${esc(st)}</span>`:'';
+    if(ui.open.has(code)){
+      if(c.hasAdj){setO('adjt:'+code,money(c.cost));setO('adjs:'+code,(c.adj>=0?'+':'−')+money(Math.abs(c.adj)))}
+      (c.l.tk||[]).forEach(r=>setO('x:'+r.id,money(rowExt(r))));
+      setO('tkt:'+code,money(c.tk||0));
+      const m=grid.querySelector(`[data-o="tkmsg:${code}"]`);
+      if(m){m.className='msg'+(isOv?' ov':'');
+        if(c.rule){m.textContent=`This line is filled by the ${fin(c.rule.pct)}% auto markup, so the takeoff is for reference only.`}
+        else if(c.qs&&c.tk!=null){m.textContent='A selected quote feeds this line, so the takeoff is for reference only.'}
+        else if(c.hasAdj&&c.tk!=null){m.textContent=c.bsrc==='takeoff'?'Takeoff total is the starting amount for the adjustments.':'For reference: the adjustments start from another amount.'}
+        else if(isOv&&c.tk!=null){m.innerHTML='';m.append(`Estimate uses a manual ${money(c.l.ov)}, which is ${money(Math.abs(c.l.ov-c.tk))} ${c.l.ov>c.tk?'over':'under'} this takeoff. `);if(editable()){const b=document.createElement('button');b.className='linkb';b.dataset.act='usetk';b.dataset.c=code;b.textContent='Use takeoff total';m.append(b)}}
+        else m.textContent=c.tk!=null?'Total feeds the estimate line automatically.':'';}
+    }
+  });
+  refreshAuto();
+}
+function onGridInput(e){
+  const t=e.target,f=t.dataset.f;if(t.classList.contains('subin')){comboFilter();return}if(!f||!editable()||t.type==='file')return;const l=L(t.dataset.c),k=t.dataset.k;
+  if(k){const r=(l[k]||[]).find(x=>x.id===t.dataset.r);if(!r)return;
+    if(k==='q'&&f==='sel'){l.q.forEach(x=>x.sel=x===r);if(r.sub)l.sub=r.sub;if(l.ov!=null&&!l.adj?.length)l.ov=null;renderGrid();queueSave('b');return}
+    r[f]=f==='amt'?num(t.value):t.value;
+    if(k==='adj'&&f==='amt')t.classList.toggle('neg',(r.amt||0)<0);
+    refreshTotals();queueSave('b');return}
+  if(f==='ov'&&l.adj&&l.adj.length)return;
+  if(t.dataset.r){const r=(l.tk||[]).find(x=>x.id===t.dataset.r);if(!r)return;r[f]=['qty','waste','price'].includes(f)?num(t.value):t.value}
+  else if(f==='ov')l.ov=num(t.value);else if(f==='mu')l.mu=num(t.value);else l.note=t.value;
+  refreshTotals();queueSave('b');
+}
+function onGridClick(e){
+  const b=e.target.closest('[data-act]');if(!b||e.target.closest('input,select'))return;const a=b.dataset.act,code=b.dataset.c;
+  if(a==='grp'){const g=b.dataset.g;ui.collapsed.has(g)?ui.collapsed.delete(g):ui.collapsed.add(g);renderGrid();return}
+  if(a==='tk'){ui.open.has(code)?ui.open.delete(code):ui.open.add(code);renderGrid();return}
+  if(a==='ptab'){ui.ptab[code]=b.dataset.t;renderGrid();return}
+  if(a==='additem'){e.stopPropagation();itemDialog(b.dataset.g);return}
+  if(a==='addcat'){catDialog();return}
+  if(!editable())return;const l=L(code);l.tk=l.tk||[];
+  if(a==='kdel'){const k=b.dataset.k;l[k]=(l[k]||[]).filter(x=>x.id!==b.dataset.r);if(k==='adj'&&!l.adj.length&&l.base!=null){l.ov=l.base;l.base=null}renderGrid();queueSave('b');return}
+  if(a==='qadd'){l.q=l.q||[];const r={id:uid('q'),sub:'',amt:null,date:today(),note:'',sel:!l.q.length};l.q.push(r);renderGrid();queueSave('b');return}
+  if(a==='qnone'){(l.q||[]).forEach(x=>x.sel=false);renderGrid();queueSave('b');return}
+  if(a==='adjadd'){l.adj=l.adj||[];if(!l.adj.length&&l.ov!=null){l.base=l.ov;l.ov=null}const r={id:uid('a'),date:today(),note:'',amt:null};l.adj.push(r);renderGrid();queueSave('b');const el=grid.querySelector(`[data-k="adj"][data-r="${r.id}"][data-f="note"]`);el&&el.focus();return}
+  if(a==='clrbase'){l.base=null;renderGrid();queueSave('b');return}
+  if(a==='tkadd'){const last=l.tk[l.tk.length-1]||{};const r={id:uid('r'),area:last.area||'',item:'',qty:null,unit:last.unit||'LF',waste:last.waste??null,price:null};l.tk.push(r);renderGrid();queueSave('b');const el=grid.querySelector(`[data-r="${r.id}"][data-f="${last.area?'item':'area'}"]`);el&&el.focus()}
+  else if(a==='tkdel'){l.tk=l.tk.filter(x=>x.id!==b.dataset.r);renderGrid();queueSave('b')}
+  else if(a==='usetk'){l.ov=null;renderGrid();queueSave('b')}
+}
+function onGridKey(e){
+  const t=e.target;if(e.key!=='Enter'||!t.dataset.r||t.dataset.k||t.tagName==='SELECT')return;e.preventDefault();
+  const l=L(t.dataset.c),i=l.tk.findIndex(x=>x.id===t.dataset.r),f=t.dataset.f;
+  if(i<l.tk.length-1){const n=grid.querySelector(`[data-r="${l.tk[i+1].id}"][data-f="${f}"]`);n&&n.focus();return}
+  const last=l.tk[i],r={id:uid('r'),area:last.area,item:'',qty:null,unit:last.unit,waste:last.waste,price:null};l.tk.push(r);renderGrid();queueSave('b');
+  const n=grid.querySelector(`[data-r="${r.id}"][data-f="${f}"]`);n&&n.focus();
+}
+async function copyCsv(){
+  const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const out=[['Code','Item','Area','Detail','Qty','Unit','Waste %','Unit price','Amount','Source','Note'].join(',')];
+  for(const G of GROUPS)for(const it of G.items){const c=calc(it.code);if(!(c.cost||c.tk!=null||c.l.note))continue;
+    out.push([it.code,it.name,'','','','','','',r2(c.cost),srcText(c),c.l.note].map(q).join(','));
+    for(const r of c.l.tk||[])out.push(['','',r.area,r.item,r.qty,r.unit,r.waste,r.price,r2(rowExt(r)),'',''].map(q).join(','));}
+  const T=totals();out.push(['','TOTAL','','','','','','',r2(T.cost),'',''].map(q).join(','));
+  try{await navigator.clipboard.writeText(out.join('\n'));status('CSV copied. Paste into Excel or Google Sheets.')}catch{status('Copy was blocked by the browser')}
+}
+
+/* ---------- routing + boot ---------- */
+/* ---------- subcontractor directory ---------- */
+const subEdit=()=>canWrite;
+async function saveSubs(fn){
+  let list=subs;try{const d=await getSetting('subs');list=d&&Array.isArray(d.list)?d.list:[]}catch{}
+  const next=fn(clone(list));subs=next;
+  try{await setSetting('subs',{list:next});status('Subcontractor list saved')}catch(e){status('Could not save the subcontractor list')}
+  if(location.hash==='#subs')renderSubRows();
+}
+const ctText=c=>[c.name,c.cell||c.phone,c.phone&&c.cell?c.phone:'',c.email].filter(Boolean).join(' · ');
+let subQ='';
+function renderSubs(){
+  view.innerHTML=`<section class="band"><a href="#" class="back">← All estimates</a><div class="lhead" style="margin-top:10px"><div><h1>Subcontractors</h1><p class="sub" id="subcount"></p></div>${subEdit()?'<button class="btn pri" id="subAdd">Add subcontractor</button>':''}</div>
+  <div class="tools"><input id="subq" type="search" placeholder="Search company, trade, contact or CSI #" value="${esc(subQ)}" aria-label="Search subcontractors"></div>
+  <div class="scroll"><table class="list stack sublist"><thead><tr><th>Company</th><th>Trade</th><th>CSI</th><th>Contacts</th>${subEdit()?'<th></th>':''}</tr></thead><tbody id="subrows"></tbody></table></div></section>`;
+  $('#subq').addEventListener('input',e=>{subQ=e.target.value;renderSubRows()});
+  $('#subAdd')&&$('#subAdd').addEventListener('click',()=>subDialog(null));
+  $('#subrows').addEventListener('click',e=>{const b=e.target.closest('[data-sedit]');if(b)subDialog(subs.find(x=>x.id===b.dataset.sedit))});
+  renderSubRows();
+}
+function renderSubRows(){
+  const tb=$('#subrows');if(!tb)return;const q=subQ.trim().toLowerCase();
+  const rows=[...subs].sort((a,b)=>a.name.localeCompare(b.name)).filter(x=>!q||[x.name,x.trade,(x.csi||[]).join(' '),...(x.contacts||[]).map(ctText)].join(' ').toLowerCase().includes(q));
+  $('#subcount').textContent=`${subs.length} on the list${q?` · ${rows.length} shown`:''}`;
+  tb.innerHTML=rows.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.trade||'')}</td><td class="num">${esc((x.csi||[]).join(', '))}</td><td>${(x.contacts||[]).map(c=>`<div class="ctl">${esc(ctText(c))}</div>`).join('')||'<span class="sub">—</span>'}</td>${subEdit()?`<td><button class="btn sm" data-sedit="${esc(x.id)}">Edit</button></td>`:''}</tr>`).join('')
+    ||`<tr><td colspan="5" class="empty">${subs.length?'No subcontractors match.':'No subcontractors yet.'}</td></tr>`;
+}
+function subDialog(x){
+  const isNew=!x;x=x||{name:'',trade:'',csi:[],contacts:[]};
+  const cts=(x.contacts||[]).map(c=>[c.name||'',c.cell||c.phone||'',c.email||''].join(' | ')).join('\n');
+  modal(`<h2>${isNew?'Add subcontractor':'Edit subcontractor'}</h2><form id="sdf"><div class="fld"><label for="d1">Company name</label><input id="d1" required value="${esc(x.name)}"></div>
+  <div class="fld"><label for="d2">Trade</label><input id="d2" value="${esc(x.trade||'')}"></div>
+  <div class="fld"><label for="d3">CSI / cost code group(s)</label><input id="d3" value="${esc((x.csi||[]).join(', '))}" placeholder="e.g. 14150, 14300"></div>
+  <div class="fld"><label for="d4">Contacts, one per line: name | phone | email</label><textarea id="d4" rows="4" class="ta">${esc(cts)}</textarea></div>
+  <div class="acts">${!isNew&&isAdmin?'<button type="button" class="btn danger" id="sdel" style="margin-right:auto">Remove</button>':''}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`);
+  $('#sdf').addEventListener('submit',async e=>{e.preventDefault();const name=$('#d1').value.trim();if(!name)return;
+    const contacts=$('#d4').value.split('\n').map(l=>l.split('|').map(v=>v.trim())).filter(p=>p.some(Boolean)).map(([n,ph,em])=>{const c={};if(n)c.name=n;if(ph)c.cell=ph;if(em)c.email=em;return c});
+    const rec={id:isNew?uid('s'):x.id,name,trade:$('#d2').value.trim(),csi:$('#d3').value.split(/[,\s]+/).filter(Boolean),contacts};
+    closeModal();await saveSubs(list=>[...list.filter(y=>y.id!==rec.id),rec])});
+  $('#sdel')&&$('#sdel').addEventListener('click',async()=>{closeModal();await saveSubs(list=>list.filter(y=>y.id!==x.id))});
+}
+/* ---------- categories and items (company cost codes) ---------- */
+async function saveCatalog(fn){
+  let c=catalog;try{const d=await getSetting('catalog');c=d||{groups:[],items:[]}}catch{}
+  const next=fn({groups:clone(c.groups||[]),items:clone(c.items||[])});catalog=next;buildCatalog();
+  try{await setSetting('catalog',next);status('Cost codes saved')}catch(e){status('Could not save cost codes')}
+  if(location.hash==='#codes')renderCodes();else if(cur&&grid)renderGrid();
+}
+function nextCode(gcode){if(!isNum(gcode))return'';const used=new Set(Object.keys(LINE));let n=+gcode+1;while(used.has(String(n))&&n<+gcode+99)n++;return used.has(String(n))?'':String(n)}
+function catDialog(g){
+  const isNew=!g;g=g||{code:'',name:''};
+  modal(`<h2>${isNew?'Add category':'Edit category'}</h2><form id="cf"><div class="fld"><label for="c1">Category code</label><input id="c1" inputmode="numeric" required value="${esc(g.code)}" ${isNew?'':'readonly'} placeholder="e.g. 15500"></div>
+  <div class="fld"><label for="c2">Name</label><input id="c2" required value="${esc(g.name)}" placeholder="e.g. Solar Labor & Materials"></div>
+  <p class="sub">Categories sort by code among the Buildertrend groups. Add items to it after it's created.</p><p class="sub" id="cerr" style="color:var(--ov)"></p>
+  <div class="acts">${!isNew&&g.custom&&isAdmin?'<button type="button" class="btn danger" id="cdel" style="margin-right:auto">Remove</button>':''}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`);
+  $('#cf').addEventListener('submit',async e=>{e.preventDefault();const code=$('#c1').value.trim(),name=$('#c2').value.trim();if(!code||!name)return;
+    if(isNew&&(GROUPS.some(x=>x.code===code)||LINE[code])){$('#cerr').textContent=`${code} is already used.`;return}
+    if(!/^[A-Za-z0-9-]{1,12}$/.test(code)){$('#cerr').textContent='Use letters, numbers or dashes only.';return}
+    closeModal();await saveCatalog(c=>{c.groups=c.groups.filter(x=>x.code!==code);c.groups.push({code,name});return c})});
+  $('#cdel')&&$('#cdel').addEventListener('click',async()=>{const n=g.items.length;closeModal();await saveCatalog(c=>{c.groups=c.groups.filter(x=>x.code!==g.code);c.items=c.items.filter(x=>x.group!==g.code);return c});if(n)status(`Removed ${g.code} and its ${n} item${n===1?'':'s'}`)});
+}
+function itemDialog(gcode,it){
+  const isNew=!it;it=it||{code:nextCode(gcode),name:'',desc:''};
+  modal(`<h2>${isNew?'Add item':'Edit item'}</h2><form id="itf"><div class="fld"><label for="i0">Category</label><select id="i0" ${isNew?'':'disabled'}>${GROUPS.map(g=>`<option value="${esc(g.code)}" ${g.code===gcode?'selected':''}>${esc(g.code)} ${esc(g.name)}</option>`).join('')}</select></div>
+  <div class="fld"><label for="i1">Cost code</label><input id="i1" required value="${esc(it.code)}" ${isNew?'':'readonly'} placeholder="e.g. 14155"></div>
+  <div class="fld"><label for="i2">Item name</label><input id="i2" required value="${esc(it.name)}" placeholder="e.g. EV Charger Install"></div>
+  <div class="fld"><label for="i3">Description (optional)</label><input id="i3" value="${esc(it.desc)}"></div><p class="sub" id="ierr" style="color:var(--ov)"></p>
+  <div class="acts">${!isNew&&it.custom&&isAdmin?'<button type="button" class="btn danger" id="idel" style="margin-right:auto">Remove</button>':''}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`);
+  $('#i0').addEventListener('change',e=>{if(isNew)$('#i1').value=nextCode(e.target.value)});
+  $('#itf').addEventListener('submit',async e=>{e.preventDefault();const group=$('#i0').value,code=$('#i1').value.trim(),name=$('#i2').value.trim(),desc=$('#i3').value.trim();if(!code||!name)return;
+    if(!/^[A-Za-z0-9-]{1,12}$/.test(code)){$('#ierr').textContent='Use letters, numbers or dashes only.';return}
+    if(isNew&&LINE[code]){$('#ierr').textContent=`${code} is already ${LINE[code].name}.`;return}
+    closeModal();ui.collapsed.delete(group);await saveCatalog(c=>{c.items=c.items.filter(x=>x.code!==code);c.items.push({code,group:isNew?group:it.g.code,name,desc});return c})});
+  $('#idel')&&$('#idel').addEventListener('click',()=>{modal(`<h2>Remove ${esc(it.code)}?</h2><p>${esc(it.name)} will disappear from every estimate, and any amount entered on it will stop counting in those totals.</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="idok">Remove</button></div>`);
+    $('#idok').addEventListener('click',async()=>{closeModal();await saveCatalog(c=>{c.items=c.items.filter(x=>x.code!==it.code);return c})})});
+}
+function renderCodes(){
+  const ed=canWrite,nc=catalog.items.length+catalog.groups.length;
+  view.innerHTML=`<section class="band"><a href="#" class="back">← All estimates</a><div class="lhead" style="margin-top:10px"><div><h1>Cost codes</h1><p class="sub">${GROUPS.length} categories · ${Object.keys(LINE).length} items · ${nc} added by your team. Built-in Buildertrend codes can't be edited here.</p></div>${ed?'<button class="btn pri" id="cadd">Add category</button>':''}</div>
+  <div class="scroll"><table class="list codes"><tbody>${GROUPS.map(g=>`<tr class="cg"><td class="code">${esc(g.code)}</td><td><b>${esc(g.name)}</b>${g.custom?' <span class="pill">Added</span>':''}</td><td class="r">${ed?`<button class="btn sm" data-cact="item" data-g="${esc(g.code)}">+ Item</button>`:''}${ed&&g.custom?` <button class="btn sm" data-cact="cat" data-g="${esc(g.code)}">Edit</button>`:''}</td></tr>
+   ${g.items.map(i=>`<tr><td class="code">${esc(i.code)}</td><td>${esc(i.name)}${i.desc?` <span class="sub">· ${esc(i.desc)}</span>`:''}${i.custom?' <span class="pill">Added</span>':''}</td><td class="r">${ed&&i.custom?`<button class="btn sm" data-cact="edit" data-c="${esc(i.code)}">Edit</button>`:''}</td></tr>`).join('')}`).join('')}</tbody></table></div></section>`;
+  $('#cadd')&&$('#cadd').addEventListener('click',()=>catDialog());
+  view.querySelector('.codes').addEventListener('click',e=>{const b=e.target.closest('[data-cact]');if(!b)return;const a=b.dataset.cact;
+    if(a==='item')itemDialog(b.dataset.g);else if(a==='cat')catDialog(GROUPS.find(g=>g.code===b.dataset.g));else{const i=LINE[b.dataset.c];itemDialog(i.g.code,i)}});
+}
+/* ---------- team: who can sign in, and what they can do ---------- */
+async function reloadMembers(){const r=await sb.from('est_members').select('email,name,role');if(r.error)return false;for(const k in members)delete members[k];(r.data||[]).forEach(x=>{if(x.email)members[x.email.toLowerCase()]={name:x.name||'',role:x.role}});return true}
+function renderTeam(){
+  if(!isAdmin||inClaude){view.innerHTML='<section class="band"><a href="#" class="back">← All clients</a><p class="note">Only admins can manage the team.</p></section>';return}
+  const list=Object.entries(members).sort((a,b)=>byName(a[1].name||a[0],b[1].name||b[0]));
+  view.innerHTML=`<section class="band"><a href="#" class="back">← All clients</a>
+  <div class="lhead" style="margin-top:10px"><div><h1>Team</h1><p class="sub">Only people listed here can sign in. ${ROLES.map(r=>`<b>${r[1]}</b>: ${r[2].toLowerCase()}.`).join(' ')}</p></div><div class="topbtns"><button class="btn pri" id="tAdd">Add person</button></div></div>
+  <div class="scroll"><table class="list teamtbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead><tbody>
+  ${list.map(([e,m])=>`<tr><td><input class="cell" data-tname="${esc(e)}" value="${esc(m.name||'')}" placeholder="Name" aria-label="Name"></td><td>${esc(e)}${e===me?' <span class="pill">You</span>':''}</td>
+   <td><select class="cell" data-trole="${esc(e)}" ${e===me?'disabled title="You can\'t change your own role"':''}>${ROLES.map(r=>`<option value="${r[0]}" ${m.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></td>
+   <td class="r">${e===me?'':`<button class="btn sm danger" data-tdel="${esc(e)}">Remove</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No one yet.</td></tr>'}
+  </tbody></table></div>
+  <p class="sub">New people sign in with <b>Email me a code</b> the first time, then can set a password. Removing someone stops them signing in; their estimates stay.</p></section>`;
+  const tb=view.querySelector('.teamtbl');let nt=null;
+  tb.addEventListener('input',e=>{const t=e.target;if(t.dataset.tname){clearTimeout(nt);const em=t.dataset.tname,v=t.value.trim();nt=setTimeout(async()=>{const r=await sb.from('est_members').update({name:v}).eq('email',em).select('email');if(r.error||!r.data.length)return status('Could not save the name');members[em].name=v;status('Saved')},600)}});
+  tb.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.trole)return;const r=await sb.from('est_members').update({role:t.value}).eq('email',t.dataset.trole).select('email');if(r.error||!r.data.length){status('Could not change the role');return renderTeam()}members[t.dataset.trole].role=t.value;status('Role changed')});
+  tb.addEventListener('click',e=>{const b=e.target.closest('[data-tdel]');if(!b)return;const em=b.dataset.tdel;
+    modal(`<h2>Remove ${esc(members[em]&&members[em].name||em)}?</h2><p>They won't be able to sign in. Their estimates stay and can be reassigned.</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn pri" id="tdok">Remove</button></div>`);
+    $('#tdok').addEventListener('click',async()=>{closeModal();const r=await sb.from('est_members').delete().eq('email',em).select('email');if(r.error||!r.data.length)return status('Could not remove');delete members[em];renderTeam();status('Removed')})});
+  $('#tAdd').addEventListener('click',()=>{modal(`<h2>Add a person</h2><form id="taf"><div class="fld"><label for="ta1">Work email</label><input id="ta1" type="email" required></div><div class="fld"><label for="ta2">Name</label><input id="ta2" required placeholder="As you want it shown, e.g. Mike Rossi"></div>
+    <div class="fld"><label for="ta3">Role</label><select id="ta3">${ROLES.map(r=>`<option value="${r[0]}" ${r[0]==='estimator'?'selected':''}>${r[1]}: ${r[2]}</option>`).join('')}</select></div><p class="sub" id="taerr" style="color:var(--ov)"></p>
+    <div class="acts"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Add</button></div></form>`);
+    $('#taf').addEventListener('submit',async e=>{e.preventDefault();const email=$('#ta1').value.trim().toLowerCase(),name=$('#ta2').value.trim(),role=$('#ta3').value;if(!/^\S+@\S+\.\S+$/.test(email))return $('#taerr').textContent='Enter a valid email.';
+      if(members[email])return $('#taerr').textContent='That email is already on the team.';
+      const r=await sb.from('est_members').insert({email,name,role}).select('email');if(r.error)return $('#taerr').textContent='Could not add them. Try again.';
+      closeModal();await reloadMembers();renderTeam();status(`${name||email} added`)})});
+}
+async function route(){
+  if(dirty())await flush();
+  if(!sb||!canWrite&&!listLoaded&&!me){return}
+  const hsh=location.hash;
+  if(hsh==='#team'){grid=null;cur=null;jobView=null;coView=null;renderTeam();return}
+  if(hsh==='#subs'||hsh==='#codes'){grid=null;cur=null;jobView=null;hsh==='#subs'?renderSubs():renderCodes();return}
+  let m=hsh.match(/^#v-([A-Za-z0-9-]+)$/);
+  if(m){if(vers.has(m[1])){if(!cur||cur.id!==m[1])openEst(m[1]);return}if(!listLoaded){view.innerHTML='<section class="band"><p class="note">Loading estimate…</p></section>';return}}
+  m=hsh.match(/^#c-([A-Za-z0-9-]+)$/);
+  if(m){grid=null;if(listLoaded||cos.has(m[1]))renderCO(m[1]);else view.innerHTML='<section class="band"><p class="note">Loading change order…</p></section>';return}
+  m=hsh.match(/^#j-([A-Za-z0-9-]+)$/);
+  if(m){grid=null;if(!listLoaded){view.innerHTML='<section class="band"><p class="note">Loading…</p></section>';return}const lv=latestVer(m[1]);location.replace('#'+(lv?'v-'+lv.id:''));return}
+  grid=null;renderList();
+}
+addEventListener('hashchange',route);
+view.addEventListener('click',e=>{const b=e.target.closest('.back');if(!b)return;if(b.dataset.client)ui.copen.add(b.dataset.client);
+  if(b.dataset.gotab)ui.tab=b.dataset.gotab;else if(b.classList.contains('jback'))ui.tab='est';
+  if(!b.classList.contains('jback')){e.preventDefault();location.hash=''}});
+
+/* ---------- data: load, live updates ---------- */
+async function loadAll(){
+  const [a,b,c,d,e,f]=await Promise.all([
+    sb.from('est_jobs').select('*'),
+    sb.from('est_versions').select('id,job_id,head,updated_at'),
+    sb.from('est_settings').select('id,data'),
+    sb.from('est_members').select('email,name,role'),
+    sb.from('fc_jobs').select('id,data'),
+    sb.from('est_change_orders').select('*')]);
+  if(a.error||b.error||c.error){throw a.error||b.error||c.error}
+  cos.clear();(f.data||[]).forEach(r=>cos.set(r.id,r));
+  jobs.clear();a.data.forEach(r=>jobs.set(r.id,r));
+  vers.clear();b.data.forEach(r=>vers.set(r.id,r));
+  for(const k in members)delete members[k];(d.data||[]).forEach(r=>{if(r.email)members[r.email.toLowerCase()]={name:r.name||'',role:r.role}});
+  hubJobs=(e.data||[]).map(r=>({id:r.id,name:r.data&&r.data.name||'',supervisor:(r.data&&r.data.supervisor||'').trim(),status:r.data&&r.data.status||''})).sort((x,y)=>x.name.localeCompare(y.name));
+  try{const pp=await sb.from('fc_settings').select('id,data').eq('id','people');hubPeople=pp.data&&pp.data[0]&&Array.isArray(pp.data[0].data&&pp.data[0].data.people)?pp.data[0].data.people:[]}catch{hubPeople=[]}
+  (c.data||[]).forEach(r=>applySetting(r.id,r.data));
+  listLoaded=true;
+}
+function applySetting(id,d){
+  if(id==='subs')subs=d&&Array.isArray(d.list)?d.list.filter(x=>x&&x.id&&x.name):[];
+  else if(id==='catalog'){catalog={groups:Array.isArray(d&&d.groups)?d.groups:[],items:Array.isArray(d&&d.items)?d.items:[]};buildCatalog()}
+  else if(id==='automarkups')companyAuto=d&&Array.isArray(d.rules)?clone(d.rules):null;
+  else if(id==='clients')clientInfo=d&&d.list&&typeof d.list==='object'?d.list:{};
+}
+const busy=()=>view.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||$('#modal').classList.contains('on');
+function refreshView(){
+  if(busy()){needRender=true;return}
+  const hsh=location.hash;
+  if(coView){renderCO(coView);return}
+  if(cur){if(!dirty())renderGrid()}
+  else if(hsh==='#subs')renderSubRows();else if(hsh==='#codes')renderCodes();
+  else if(jobView)renderJob(jobView);else if(!hsh||hsh==='#')renderRows();
+}
+function live(){
+  sb.channel('est-live')
+   .on('postgres_changes',{event:'*',schema:'public',table:'est_jobs'},p=>{if(p.eventType==='DELETE'){jobs.delete(p.old.id);if(jobView===p.old.id||cur&&cur.jobId===p.old.id){location.hash='';return}}else{if((jobView===p.new.id||cur&&cur.jobId===p.new.id)&&p.new.data&&p.new.data.updatedBy===me&&jobs.has(p.new.id))return;jobs.set(p.new.id,p.new)}if(!cur)refreshView()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'est_versions'},p=>{
+     if(p.eventType==='DELETE'){vers.delete(p.old.id);if(cur&&cur.id===p.old.id){location.hash='j-'+cur.jobId;return}if(!cur)refreshView();return}
+     const r=p.new;vers.set(r.id,{id:r.id,job_id:r.job_id,head:r.head,updated_at:r.updated_at});
+     if(cur&&cur.id===r.id){if(dirty()||busy()||!r.body)return;const same=JSON.stringify(r.body)===JSON.stringify(cur.body)&&JSON.stringify(r.head)===JSON.stringify(cur.head);
+       if(!same){cur.head=clone(r.head);cur.body=clone(r.body);if(!cur.body.lines)cur.body.lines={};renderEst();status('Updated by '+who(r.head.updatedBy))}}
+     else if(!cur)refreshView()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'est_change_orders'},p=>{
+     if(p.eventType==='DELETE'){cos.delete(p.old.id);if(coView===p.old.id){location.hash='';return}}else{const was=cos.get(p.new.id);if(was&&JSON.stringify(was.data)===JSON.stringify(p.new.data))return;
+       if(was&&coView===p.new.id&&p.new.data&&p.new.data.updatedBy===me)return;   // our own save coming back: keep what's on screen
+       cos.set(p.new.id,p.new)}
+     if(coView){if(!busy())renderCO(coView)}else if(cur){if(cur.k&&!dirty()&&!busy())renderEst()}else refreshView()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'est_settings'},p=>{if(p.eventType==='DELETE')return;applySetting(p.new.id,p.new.data);refreshView()})
+   .subscribe();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dirty())loadAll().then(refreshView).catch(()=>{})});
+  document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender&&!busy()){needRender=false;refreshView()}},150));
+}
+
+/* ---------- sign-in (same login as the TR Hub) ---------- */
+const SUPABASE_URL=String(window.EST_SUPABASE_URL||'').trim().replace(/\/+$/,'');
+const SUPABASE_KEY=String(window.EST_SUPABASE_KEY||'').trim();
+const ROLES=[['admin','Admin','Edits everything and manages the team'],['estimator','Estimator','Creates estimates and edits their own'],['supervisor','Supervisor','Views estimates; shows in the Supervisor list'],['viewer','Viewer','Views estimates only']];
+const roleName=r=>(ROLES.find(x=>x[0]===r)||[,'Viewer'])[1];
+function authView(step,msg){
+  view.innerHTML=`<section class="band"><div class="authbox"><h1>Sign in</h1><p class="sub">Use your work email. First time here? Choose <b>Email me a code</b>, then set a password from the top bar once you're in.</p>
+  ${step==='code'?`<form id="af2"><div class="fld"><label for="ae2">Work email</label><input id="ae2" type="email" required value="${esc(localStorage.getItem('fc_email')||'')}"></div><div class="fld" id="acw" hidden><label for="acd">Code from the email</label><input id="acd" inputmode="numeric" autocomplete="one-time-code"></div><div class="acts"><button type="button" class="btn" id="aback">Use password</button><button class="btn pri" id="asend">Email me a code</button></div></form>`
+  :step==='denied'?`<p class="note warn">${esc(msg||'')} isn't on the estimating team list. Ask an admin to add you on the Team page, then sign in again.</p><button class="btn" id="aout">Sign out</button>`
+  :`<form id="af"><div class="fld"><label for="ae">Work email</label><input id="ae" type="email" required autocomplete="username" value="${(()=>{try{return esc(localStorage.getItem('fc_email')||'')}catch{return''}})()}"></div><div class="fld"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password"></div><div class="acts"><button type="button" class="btn" id="acode">Email me a code</button><button class="btn pri">Sign in</button></div></form>`}
+  <p class="note warn" id="aerr" ${msg&&step!=='denied'?'':'hidden'}>${esc(step!=='denied'?msg||'':'')}</p></div></section>`;
+  const err=t=>{const e=$('#aerr');e.textContent=t;e.hidden=false};
+  $('#af')&&$('#af').addEventListener('submit',async e=>{e.preventDefault();const email=$('#ae').value.trim(),password=$('#ap').value;if(!password)return err('Enter your password, or use Email me a code.');
+    const r=await sb.auth.signInWithPassword({email,password});if(r.error)err(/invalid/i.test(r.error.message)?'That email and password don\'t match.':'Couldn\'t sign in. Try again.')});
+  $('#acode')&&$('#acode').addEventListener('click',()=>authView('code'));
+  $('#aback')&&$('#aback').addEventListener('click',()=>authView('pw'));
+  $('#aout')&&$('#aout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+  let sent=false;
+  $('#af2')&&$('#af2').addEventListener('submit',async e=>{e.preventDefault();const email=$('#ae2').value.trim();
+    if(!sent){const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.href.split('#')[0]}});if(r.error)return err('Couldn\'t send the code. Check the email address.');sent=true;$('#acw').hidden=false;$('#asend').textContent='Sign in';$('#acd').focus();return}
+    const r=await sb.auth.verifyOtp({email,token:$('#acd').value.replace(/\s/g,''),type:'email'});if(r.error)err('That code didn\'t work. Check it, or send a new one.')});
+}
+let started=false;
+async function onSession(session){
+  if(!session){me='';$('#signOut').hidden=true;$('#whoami').textContent='';status('');authView('pw');return}
+  if(started)return;
+  const email=(session.user.email||'').toLowerCase();try{localStorage.setItem('fc_email',email)}catch{}
+  const m=await sb.from('est_members').select('email,role').ilike('email',email).limit(1);
+  if(m.error&&/est_members|relation|schema cache/i.test(m.error.message||'')){view.innerHTML='<section class="band"><p class="note warn">This database isn\'t set up yet. Run the estimating setup SQL in Supabase first.</p></section>';$('#signOut').hidden=false;return}
+  if(m.error||!m.data||!m.data.length){authView('denied',email);$('#signOut').hidden=false;return}
+  const role=m.data[0].role;started=true;me=email;isAdmin=role==='admin';canWrite=role==='admin'||role==='estimator';
+  $('#signOut').hidden=false;$('#setPw').hidden=false;$('#whoami').textContent=`${email} (${roleName(role)})`;
+  status('Loading…');view.innerHTML='<section class="band"><p class="note">Loading jobs…</p></section>';
+  try{await loadAll()}catch(e){status('Could not load estimating data');view.innerHTML=`<section class="band"><p class="note warn">Couldn't load estimating data. If this is the first time, the estimating tables may not be set up in Supabase yet.</p></section>`;return}
+  status('All changes saved');live();route();
+}
+/* ---------- running inside Claude: same page, stored in Claude instead of Supabase ----------
+   A small stand-in for the parts of the Supabase client this page uses, backed by Claude's
+   per-artifact database. The rest of the page doesn't know the difference. */
+function claudeClient(db,assets){
+  const TABLES=['est_jobs','est_versions','est_settings','est_change_orders','est_purchase_orders'];
+  const rows=async t=>{if(!TABLES.includes(t))return[];const q=await db.collection(t).get();return q.docs.map(d=>({...d.data(),id:d.id}))};
+  const pick=(r,cols)=>{if(!cols||cols==='*')return clone(r);const o={};cols.split(',').forEach(c=>{c=c.trim();if(!c.includes(':'))o[c]=r[c]});return clone(o)};
+  function q(t){
+    const st={op:'select',f:[],cols:'*',ret:null,one:false,lim:0,val:null};
+    const run=async()=>{try{
+      const idf=st.f.find(([k,,m])=>k==='id'&&!m),src=async()=>{if(idf&&TABLES.includes(t)){const d=await db.doc(t+'/'+idf[1]).get();return d.exists?[{...d.data(),id:d.id}]:[]}return rows(t)};
+      const ok=r=>st.f.every(([k,v,m])=>m==='in'?v.includes(r[k]):m==='i'?String(r[k]||'').toLowerCase()===String(v).toLowerCase():r[k]===v);
+      const now=nowIso();let out=[];
+      if(st.op==='select'){out=(await src()).filter(ok).map(r=>pick(r,st.cols))}
+      else if(st.op==='insert'||st.op==='upsert'){for(const v of [].concat(st.val)){const ref=db.doc(t+'/'+v.id),old=st.op==='upsert'?await ref.get():null;
+          const doc={...(old&&old.exists?old.data():{created_at:now}),...clone(v),updated_at:v.updated_at||now};delete doc.id;await ref.set(doc);out.push(pick({...doc,id:v.id},st.ret||'*'))}
+        if(!st.ret)out=[]}
+      else if(st.op==='update'){for(const r of (await src()).filter(ok)){const doc={...r,...clone(st.val)};delete doc.id;await db.doc(t+'/'+r.id).set(doc);out.push(pick({...doc,id:r.id},st.ret||'*'))}if(!st.ret)out=[]}
+      else if(st.op==='delete'){for(const r of (await src()).filter(ok)){await db.doc(t+'/'+r.id).delete();out.push(pick(r,st.ret||'id'));
+          if(t==='est_jobs')for(const c of ['est_versions','est_change_orders','est_purchase_orders'])for(const x of (await rows(c)).filter(x=>x.job_id===r.id))await db.doc(c+'/'+x.id).delete()}}
+      if(st.lim)out=out.slice(0,st.lim);
+      return st.one?{data:out[0]||null,error:null}:{data:out,error:null};
+    }catch(e){return{data:null,error:{message:(e&&(e.message||e.code))||'error',code:e&&e.code==='invalid_argument'?'42501':e&&e.code}}}};
+    const b={select(c){if(st.op==='select')st.cols=c||'*';else st.ret=c||'*';return b},insert(v){st.op='insert';st.val=v;return b},upsert(v){st.op='upsert';st.val=v;return b},
+      update(v){st.op='update';st.val=v;return b},delete(){st.op='delete';return b},eq(k,v){st.f.push([k,v]);return b},in(k,v){st.f.push([k,v,'in']);return b},
+      ilike(k,v){st.f.push([k,v,'i']);return b},limit(n){st.lim=n;return b},maybeSingle(){st.one=true;return run()},then(a,c){return run().then(a,c)}};
+    return b;
+  }
+  return{from:q,
+    storage:{from:()=>({upload:async(path,file)=>{if(!assets)return{error:{message:'Uploading isn\'t available with your access'}};try{const r=await assets.upload(file);return{data:{path:'asset:'+r.id,id:r.id},error:null}}catch(e){return{error:{message:'upload failed'}}}},
+      createSignedUrl:async p=>({data:{signedUrl:blobUrl(String(p).replace(/^asset:/,''))},error:null})})},
+    channel(){const subs=[];const ch={on(_,o,fn){subs.push([o.table,fn]);return ch},subscribe(){for(const [t,fn] of subs){let first=true;
+        db.collection(t).onSnapshot(sn=>{if(first){first=false;return}for(const c of sn.docChanges()){const r={...c.doc.data(),id:c.doc.id};
+          fn(c.type==='removed'?{eventType:'DELETE',old:r}:{eventType:c.type==='added'?'INSERT':'UPDATE',new:r})}},()=>{})}return ch}};return ch},
+    auth:{signOut:async()=>({})}};
+}
+async function claudeBoot(){
+  const [db,user,assets,dl]=await Promise.all(['db','user','assets','downloads'].map(n=>window.claude.use(n).catch(()=>null)));
+  if(!db){status('Not saving');view.innerHTML='<section class="band"><p class="note warn">This preview can\'t save. Open the published page in Claude to use the estimating sheet.</p></section>';return}
+  claudeDl=dl;inClaude=true;sb=claudeClient(db,assets);
+  try{me=(user&&await user.id())||'me';isAdmin=!!(user&&await user.canEdit());const cw=user&&await user.can('data.write');canWrite=cw!==false}catch{me='me'}
+  status('Loading…');view.innerHTML='<section class="band"><p class="note">Loading jobs…</p></section>';
+  try{await claudeMigrate(db);await loadAll()}catch(e){status('Could not load');view.innerHTML='<section class="band"><p class="note warn">Couldn\'t load the estimating data.</p></section>';return}
+  // names for the people on jobs (Claude gives ids, not emails)
+  const ids=new Set([me]);jobs.forEach(j=>ids.add(j.owner));vers.forEach(v=>{ids.add(v.head.updatedBy);ids.add(v.head.createdBy)});cos.forEach(c=>ids.add(c.data.approvedBy));
+  try{const ps=user&&await user.profiles([...ids].filter(x=>x&&x!=='me'));for(const id of ids)if(id)members[id]={name:(ps&&ps[id]&&ps[id].name)||(id===me?'You':''),role:id===me&&isAdmin?'admin':''}}catch{}
+  $('#whoami').textContent=(members[me]&&members[me].name)||'';const hub=$('.bar .hub');if(hub)hub.hidden=true;
+  status('All changes saved');live();route();
+}
+/* One-time move of the earlier Claude estimates (one estimate each) into clients → jobs → versions. */
+async function claudeMigrate(db){
+  const done=await db.doc('est_settings/migrated').get();if(done.exists||!canWrite)return;
+  const old=await db.collection('estimates').get();
+  for(const d of old.docs){const e=d.data();if(/^Sample estimate/.test(e.name||''))continue;
+    const jid='j'+d.id,vid='v'+d.id;if((await db.doc('est_jobs/'+jid).get()).exists)continue;
+    const b=await db.doc('bodies/'+d.id).get(),at=new Date(e.updatedAt||Date.now()).toISOString();
+    await db.doc('est_jobs/'+jid).set({owner:e.ownerId||me,data:{name:e.name||'Untitled job',client:e.client||'',address:e.address||''},created_at:at,updated_at:at});
+    await db.doc('est_versions/'+vid).set({job_id:jid,head:{label:'v1',num:1,status:'Budget',cost:+e.cost||0,createdBy:e.ownerId||me,updatedBy:e.updatedBy||me,locked:false},body:b.exists?b.data():{lines:{}},created_at:at,updated_at:at});
+  }
+  for(const k of ['subs','catalog','automarkups']){const o=await db.doc('settings/'+k).get(),n=await db.doc('est_settings/'+k).get();if(o.exists&&!n.exists)await db.doc('est_settings/'+k).set({data:o.data(),updated_at:nowIso()})}
+  await db.doc('est_settings/migrated').set({data:{at:nowIso()},updated_at:nowIso()});
+}
+function boot(){
+  if(window.claude&&window.claude.use){addEventListener('beforeunload',()=>{if(dirty())flush()});claudeBoot();return}
+  if(!SUPABASE_URL||/^PASTE/.test(SUPABASE_URL)||!SUPABASE_KEY||/^PASTE/.test(SUPABASE_KEY)){status('Not connected');view.innerHTML='<section class="band"><p class="note warn">This copy isn\'t connected to a database yet. Paste the Supabase project URL and publishable key into the SETTINGS block at the top of the file.</p></section>';return}
+  if(!window.supabase){status('Offline');view.innerHTML='<section class="band"><p class="note warn">Couldn\'t reach the database library. Check your connection and reload.</p></section>';return}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  $('#signOut').addEventListener('click',async()=>{await flush();await sb.auth.signOut();location.reload()});
+  $('#setPw').addEventListener('click',()=>{modal(`<h2>Set a password</h2><form id="pwf"><p class="sub">Then you can sign in with your email and password instead of a code.</p><div class="fld"><label for="pw1">New password</label><input id="pw1" type="password" autocomplete="new-password" minlength="8" required></div><div class="fld"><label for="pw2">Type it again</label><input id="pw2" type="password" autocomplete="new-password" required></div><p class="sub" id="pwerr" style="color:var(--ov)"></p><div class="acts"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save password</button></div></form>`);
+    $('#pwf').addEventListener('submit',async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;if(a.length<8)return $('#pwerr').textContent='Use at least 8 characters.';if(a!==b)return $('#pwerr').textContent='The two passwords don\'t match.';
+      const r=await sb.auth.updateUser({password:a});if(r.error)return $('#pwerr').textContent='Couldn\'t save the password. Try again.';closeModal();status('Password saved')})});
+  addEventListener('beforeunload',e=>{if(dirty()){flush();e.preventDefault();e.returnValue=''}});
+  sb.auth.onAuthStateChange((evt,session)=>{setTimeout(()=>onSession(session),0)});
+}
+boot();
+}
+</script></body></html>
