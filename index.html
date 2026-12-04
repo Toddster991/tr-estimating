@@ -135,6 +135,7 @@ td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .alwt td.off,.alwt td.off .cell{color:var(--mut);opacity:.55}.alwt td.off .cell::placeholder{opacity:.6}
 .alwt td.on,.alwt td.on .cell{color:#111;font-weight:600}
 .alwpart .ck{width:18px;height:18px;margin:0 6px 0 0;flex:none}.alwpart.poff td,.alwpart.poff .cell{color:var(--mut)!important;font-weight:400!important;text-decoration:line-through;opacity:.6}.alwpart.poff [data-af=pon]{opacity:1}
+.palw{font:600 16px 'Inter Tight',sans-serif;margin:28px 0 2px}.alwr td small{display:block;color:var(--mut);font-size:11px}.alwr tr.pr td{font-weight:600;color:var(--mut);padding-top:8px}
 .fbm{color:var(--ov);margin-right:4px;cursor:help}
 #tAuto{padding-top:16px;max-width:860px}.atbl{min-width:560px}.atbl td{padding:6px 8px}.ck{width:20px;height:20px;accent-color:var(--acc)}
 .sub{font-size:13px;color:var(--mut)}
@@ -462,7 +463,8 @@ function alwUnit(ln,pk){if(ln.parts&&ln.parts.length){let u=0,fb=false;for(const
 const alwSumParts=(ln,k)=>ln.parts.reduce((a,x)=>a+(x.off?0:(pn(x[k])||0)),0);
 const alwLineAmt=(ln,S)=>(pn(ln.qty)||0)*alwUnit(ln,alwPick(ln,S)).u;
 const alwRoomAmt=(rm,S)=>rm.lines.reduce((a,ln)=>a+alwLineAmt(ln,S),0);
-function alwSec(S){const pre=(S.rooms||[]).reduce((a,rm)=>a+alwRoomAmt(rm,S),0),rate=S.tax==null?ALW_TAX:S.tax,tax=pre*(rate||0)/100;return{pre,rate,tax,total:pre+tax}}
+const rc=n=>Math.round(n*100+(n>=0?1e-6:-1e-6))/100;   // cents, half up, without float slips like 297.815 -> 297.81
+function alwSec(S){const pre=rc((S.rooms||[]).reduce((a,rm)=>a+alwRoomAmt(rm,S),0)),rate=S.tax==null?ALW_TAX:S.tax,tax=rc(pre*(rate||0)/100);return{pre,rate,tax,total:rc(pre+tax)}}
 function alwTotal(code){const a=cur&&cur.body&&cur.body.alw;if(!a||!a.s||!a.s[code])return null;const t=alwSec(a.s[code]);return t.pre?r2(t.total):null}
 const alwData=()=>cur.body.alw||{s:alwTpl()};
 function alwEnsure(){if(!cur.body.alw)cur.body.alw={s:clone(alwTpl())};return cur.body.alw}
@@ -1060,6 +1062,16 @@ function reportTotals(m,type){
   const tc=m.B.base+(m.K?m.K.ab.cost:0),base=[['Trade costs',money(tc)],['General markups',money(m.total-tc-ohp)],['Overhead + profit',money(ohp)]];
   return m.K?[...base,['Signed contract',money(m.K.base)],['Approved change orders',money(m.K.approved)],['Revised contract',money(m.total)]]:[...base,['Total',money(m.total)]];
 }
+/* allowance details for reports: only lines with a quantity, grouped by section and room */
+function alwReport(){
+  const A=cur.body.alw;if(!A||!A.s)return[];const out=[];
+  for(const code of alwCodes()){const S=A.s[code];if(!S)continue;const rooms=[];
+    for(const rm of S.rooms||[]){const lines=rm.lines.filter(ln=>pn(ln.qty)>0).map(ln=>{const pk=alwPick(ln,S),U=alwUnit(ln,pk);return{desc:ln.desc||'Item',unit:ln.unit||'',qty:pn(ln.qty),lvl:pk==='h'?'High':'Medium',price:U.u,amt:pn(ln.qty)*U.u,inc:ln.parts&&ln.parts.length?ln.parts.filter(x=>!x.off&&x.desc).map(x=>x.desc).join(', '):''}});
+      if(lines.length)rooms.push({name:rm.name||'',lines})}
+    if(!rooms.length)continue;const t=alwSec(S),c=calc(code);out.push({code,name:LINE[code].name,rooms,...t,est:c.cost,differs:Math.abs(c.cost-r2(t.total))>=0.005})}
+  return out;
+}
+const ralw=()=>ui.ralw!==false;
 const repDate=()=>new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
 function renderRep(){
   const box=$('#tRep');if(!box||!cur)return;const t=ui.rtype,client=t==='client',m=reportModel(t),rows=reportRows(m,t),h=rh(),ed=editable();
@@ -1073,6 +1085,7 @@ function renderRep(){
    <div class="rrow top"><span class="rl">Spread into other cost codes</span><div class="bury">${cand.map(it=>`<label class="chk"><input type="checkbox" class="ck" data-bury="${it.code}" ${repBury().includes(it.code)?'checked':''}> ${it.code} ${esc(it.name)} <span class="sub">${money(m.lines[it.code].k.cost)}</span></label>`).join('')||'<span class="sub">No general condition or overhead lines have amounts yet.</span>'}</div></div>
    <p class="sub">${m.buried?`${money(m.buried)} is spread across ${m.recv.length} cost code${m.recv.length===1?'':'s'} in proportion to their amounts. Allowances and Overhead + Profit don't receive any of it.`:m.bury.length?'Nothing to spread yet: the checked lines are $0, or there are no trade lines to spread them into.':'Nothing is spread; every line shows as entered.'}</p>`
    :`<div class="rrow"><span class="rl">Takeoff backup</span><label class="chk"><input type="checkbox" class="ck" id="rtk" ${ui.rtk?'checked':''}> Include takeoff rows under each line</label></div>`}
+   <div class="rrow"><span class="rl">Allowances</span><label class="chk"><input type="checkbox" class="ck" id="ralw" ${ralw()?'checked':''}> Include allowance details (lines with a quantity)</label></div>
    <div class="rrow"><button class="btn pri" id="rpdf">Download PDF</button><span class="sub" id="rmsg"></span></div>
   </div>
   <article class="paper"><header><div><b class="co">${CO.name}</b><div class="sub">${esc(CO.addr)}</div></div><div class="rt">${m.K&&m.K.approved?(client?'Revised contract':'Internal · revised contract'):(client?'Estimate':'Internal estimate')}<span>${esc(repDate())}</span></div></header>
@@ -1081,13 +1094,22 @@ function renderRep(){
    ${rows.map(r=>r.k==='g'?`<tr class="pg"><td>${esc(r.c[0])}</td><td colspan="${hd.length-1}">${esc(r.c[1])}</td></tr>`:`<tr class="p${r.k}${r.ov?' pov':''}">${r.c.map((c,i)=>`<td class="${i===r.c.length-1?'r num':''}">${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${hd.length}" class="empty">No lines have amounts yet.</td></tr>`}
    </tbody></table></div>
    <table class="ptot">${reportTotals(m,t).map(([a,b],i,arr)=>`<tr class="${i===arr.length-1?'grand':''}"><td>${a}</td><td class="r num">${b}</td></tr>`).join('')}</table>
+   ${ralw()?alwRepHtml(client):''}
   </article>`;
+}
+function alwRepHtml(client){
+  const secs=alwReport();if(!secs.length)return'';
+  return `<h3 class="palw">Allowance details</h3><p class="sub">Allowance amounts for the selections below. Final selections above or below these amounts adjust the contract.</p><div class="scroll"><table class="ptbl alwr"><thead><tr><th>Item</th><th>Unit</th><th class="r">Qty</th><th>Level</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>
+  ${secs.map(S=>`<tr class="pg"><td colspan="6">${client?'':S.code+' '}${esc(S.name)}</td></tr>${S.rooms.map(rm=>`<tr class="pr"><td colspan="6">${esc(rm.name)}</td></tr>${rm.lines.map(l=>`<tr class="pl"><td>${esc(l.desc)}${l.inc?`<small>Includes: ${esc(l.inc)}</small>`:''}</td><td>${esc(l.unit)}</td><td class="r num">${fin(l.qty)}</td><td>${l.lvl}</td><td class="r num">${money(l.price)}</td><td class="r num">${money(l.amt)}</td></tr>`).join('')}`).join('')}
+   ${S.rate?`<tr class="pl"><td colspan="5">Sales tax ${fin(S.rate)}%</td><td class="r num">${money(S.tax)}</td></tr>`:''}<tr class="pgt"><td colspan="5">${esc(S.name)} allowance</td><td class="r num">${money(S.total)}</td></tr>${!client&&S.differs?`<tr class="pt"><td colspan="6">The estimate uses ${money(S.est)} for ${S.code}, not this total.</td></tr>`:''}`).join('')}
+  </tbody></table></div>`;
 }
 function bindRep(){
   const box=$('#tRep');
   box.addEventListener('click',e=>{const b=e.target.closest('[data-rset]');if(b){ui[b.dataset.rset]=b.dataset.v;renderRep();return}if(e.target.closest('#rpdf'))makePdf()});
   box.addEventListener('change',e=>{const t=e.target;
     if(t.id==='rtk'){ui.rtk=t.checked;renderRep();return}
+    if(t.id==='ralw'){ui.ralw=t.checked;renderRep();return}
     if(t.id==='rco'){ui.rco=t.checked;renderRep();return}
     if(t.dataset.bury){const set=new Set(repBury());t.checked?set.add(t.dataset.bury):set.delete(t.dataset.bury);cur.body.rep={...(cur.body.rep||{}),bury:[...set]};if(editable())queueSave('b');renderRep()}});
 }
@@ -1118,6 +1140,22 @@ async function makePdf(){
   y=doc.lastAutoTable.finalY+14;
   const tots=reportTotals(m,t);if(y+tots.length*18+20>doc.internal.pageSize.getHeight()-50){doc.addPage();y=50}
   tots.forEach(([a,b],i)=>{const g=i===tots.length-1;doc.setFont('helvetica',g?'bold':'normal');doc.setFontSize(g?12:10);doc.setTextColor(20);if(g){doc.setLineWidth(1);doc.line(W-M-240,y-11,W-M,y-11);y+=4}doc.text(a,W-M-240,y);doc.text(b,W-M,y,{align:'right'});y+=18});
+  const secs=ralw()?alwReport():[];
+  if(secs.length){y+=10;if(y>doc.internal.pageSize.getHeight()-140){doc.addPage();y=50}
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(20);doc.text('Allowance details',M,y);y+=13;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100);doc.text('Allowance amounts for the selections below. Final selections above or below these amounts adjust the contract.',M,y);y+=8;
+    const fill={fillColor:[238,241,245],fontStyle:'bold'},ab=[];
+    for(const S of secs){ab.push([{content:(client?'':S.code+' ')+S.name,colSpan:6,styles:fill}]);
+      for(const rm of S.rooms){ab.push([{content:rm.name,colSpan:6,styles:{fontStyle:'bold',textColor:[60,66,76]}}]);
+        for(const l of rm.lines)ab.push([{content:l.desc+(l.inc?'\nIncludes: '+l.inc:''),styles:{}},l.unit,fin(l.qty),l.lvl,money(l.price),money(l.amt)])}
+      if(S.rate)ab.push([{content:`Sales tax ${fin(S.rate)}%`,colSpan:5},money(S.tax)]);
+      ab.push([{content:S.name+' allowance',colSpan:5,styles:{fontStyle:'bold'}},{content:money(S.total),styles:{fontStyle:'bold'}}]);
+      if(!client&&S.differs)ab.push([{content:`The estimate uses ${money(S.est)} for ${S.code}, not this total.`,colSpan:6,styles:{textColor:[193,18,31],fontSize:8}}])}
+    doc.autoTable({startY:y,head:[['Item','Unit','Qty','Level','Unit price','Amount']],body:ab,margin:{left:M,right:M,bottom:50},theme:'plain',styles:{fontSize:9,cellPadding:{top:3,bottom:3,left:4,right:4},lineColor:[226,230,235],lineWidth:{bottom:.5}},
+      headStyles:{fontStyle:'bold',textColor:[90,98,112],fontSize:8,lineWidth:{bottom:1},lineColor:[20,23,28]},
+      columnStyles:{1:{cellWidth:40},2:{cellWidth:40,halign:'right'},3:{cellWidth:56},4:{cellWidth:76,halign:'right'},5:{cellWidth:86,halign:'right'}},
+      didParseCell:d=>{if(d.section==='head'&&d.column.index>=4||d.section==='head'&&d.column.index===2)d.cell.styles.halign='right';if(d.section==='body'&&d.cell.colSpan===5)d.cell.styles.halign='left'},
+      didDrawCell:()=>{}});
+  }
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(`${h.name||'Estimate'}  ·  Page ${i} of ${n}`,W-M,doc.internal.pageSize.getHeight()-24,{align:'right'})}
   const fname=`${(h.name||'Estimate').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,' ')}${h.label?' '+h.label.replace(/[^\w\- ]+/g,''):''} - ${client?'Client':'Internal'} Estimate.pdf`;
   say(await saveBlob(doc.output('blob'),fname));
